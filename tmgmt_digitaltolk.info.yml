@@ -1,0 +1,9 @@
+name: 'DigitalTolk translator'
+type: module
+description: 'Send content to DigitalTolk for translation and import the translations.'
+package: Translation Management
+core_version_requirement: ^10.3 || ^11
+php: 8.3
+dependencies:
+  - tmgmt:tmgmt
+  - tmgmt:tmgmt_file
