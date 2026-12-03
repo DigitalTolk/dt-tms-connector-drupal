@@ -1,0 +1,25 @@
+tmgmt.translator.settings.digitaltolk:
+  type: mapping
+  label: 'DigitalTolk translator settings'
+  mapping:
+    adapter_url:
+      type: uri
+      label: 'Adapter URL'
+    tenant:
+      type: string
+      label: 'Tenant UUID'
+    storage_hosts:
+      type: sequence
+      label: 'Extra storage hosts'
+      sequence:
+        type: string
+        label: 'Host pattern'
+    import_mode:
+      type: string
+      label: 'Import mode'
+    hide_new_translations:
+      type: boolean
+      label: 'Save new translations unpublished'
+    callback_enabled:
+      type: boolean
+      label: 'Accept callbacks'

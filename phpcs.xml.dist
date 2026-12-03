@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<ruleset name="tmgmt_digitaltolk">
+  <arg name="extensions" value="php,module,inc,install,info,yml"/>
+  <arg value="sp"/>
+  <exclude-pattern>*/vendor/*</exclude-pattern>
+  <rule ref="Drupal">
+    <exclude name="Drupal.Commenting"/>
+  </rule>
+  <rule ref="DrupalPractice"/>
+</ruleset>

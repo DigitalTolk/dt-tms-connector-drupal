@@ -1,0 +1,21 @@
+stages:
+  - test
+
+test:
+  stage: test
+  image: drupal:$IMAGE
+  tags:
+    - shared
+  parallel:
+    matrix:
+      - IMAGE: 11-php8.3
+        DRUPAL_CORE: ~10.3.0
+        ALLOW_INSECURE_CORE: "1"
+      - IMAGE: 11-php8.3
+        DRUPAL_CORE: ["~10.6.0", "^11"]
+      - IMAGE: 11-php8.4
+        DRUPAL_CORE: ["~10.6.0", "^11"]
+  variables:
+    SITE: /tmp/site
+  script:
+    - sh ci/test.sh
