@@ -1,0 +1,20 @@
+{
+    "name": "digitaltolk/tmgmt_digitaltolk",
+    "type": "drupal-module",
+    "description": "Send Drupal content to DigitalTolk for translation and import the translations.",
+    "keywords": ["Drupal", "TMGMT", "translation", "DigitalTolk"],
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "DigitalTolk",
+            "email": "engineering@digitaltolk.com",
+            "homepage": "https://www.digitaltolk.com",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "drupal/core": "^10.3 || ^11",
+        "drupal/tmgmt": "^1.20"
+    }
+}
