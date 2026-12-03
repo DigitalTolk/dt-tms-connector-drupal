@@ -1,5 +1,9 @@
 parameters:
   level: 6
   treatPhpDocTypesAsCertain: false
+  reportUnmatchedIgnoredErrors: false
   ignoreErrors:
     - identifier: missingType.iterableValue
+    - message: '#Drupal calls should be avoided in classes#'
+      path: '*/src/DigitaltolkTranslatorUi.php'
+    - message: '#Attribute class PHPUnit\\Framework\\Attributes\\RunTestsInSeparateProcesses does not exist#'

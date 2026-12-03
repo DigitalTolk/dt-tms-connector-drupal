@@ -14,12 +14,9 @@ tmgmt.translator.settings.digitaltolk:
       sequence:
         type: string
         label: 'Host pattern'
-    import_mode:
-      type: string
-      label: 'Import mode'
-    hide_new_translations:
+    xliff_processing:
       type: boolean
-      label: 'Save new translations unpublished'
-    callback_enabled:
+      label: 'Convert HTML to XLIFF inline elements'
+    xliff_cdata:
       type: boolean
-      label: 'Accept callbacks'
+      label: 'Wrap text in CDATA'
