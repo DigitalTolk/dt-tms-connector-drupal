@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }}, Drupal ${{ matrix.drupal }}
+    runs-on: ubuntu-latest
+    container: drupal:11-php${{ matrix.php }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '8.3', drupal: '~10.3.0', insecure: '1' }
+          - { php: '8.3', drupal: '~10.6.0', insecure: '0' }
+          - { php: '8.3', drupal: '^11', insecure: '0' }
+          - { php: '8.4', drupal: '~10.6.0', insecure: '0' }
+          - { php: '8.4', drupal: '^11', insecure: '0' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build a Drupal site and run phpcs, PHPStan and PHPUnit
+        run: sh ci/test.sh
+        env:
+          DRUPAL_CORE: ${{ matrix.drupal }}
+          ALLOW_INSECURE_CORE: ${{ matrix.insecure }}
