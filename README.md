@@ -38,16 +38,16 @@ Then add a provider at *Translation > Providers*:
 
 ## Getting translations back
 
-Cron checks the open DigitalTolk orders every 15 minutes. You can change this time in the provider settings. Cron must run at least as often. Each check is one call per order. A queue worker, `tmgmt_digitaltolk_pull`, runs the checks during cron.
+Cron checks the open DigitalTolk orders every 15 minutes. It also checks orders that were finished in the last 30 days, for corrected deliveries. You can change this time in the provider settings. Cron must run at least as often. Each check is one call per order. A queue worker, `tmgmt_digitaltolk_pull`, runs the checks during cron.
 
 For each language of the order:
 
 - When DigitalTolk has a new delivery, the module downloads the XLIFF file, imports it into the job and tells DigitalTolk that it imported this delivery. The job item then waits for review in TMGMT.
 - A delivery is imported once. If DigitalTolk sends a corrected delivery later, the module imports it again, also after an editor accepted the first one. The job and the job item open again and wait for review.
 - When DigitalTolk cancels the language or cannot finish it, the module aborts the job with the reason from DigitalTolk.
-- If the download link expired or the file does not import, the job keeps its state and shows a message. The next check tries again. If the report to DigitalTolk fails, the next check sends it again without a new download.
+- If the download link expired or the file does not import or misses an item, the job keeps its state and shows a message. The next check tries again. If the report to DigitalTolk fails, the next check sends it again without a new download.
 
-Editors can also click *Fetch translations now* on the job page. This checks the order at once.
+Editors can also click *Fetch translations now* on the job page. This checks the order at once, unless cron checks it at that moment.
 
 The module downloads translations only from the adapter host, from `*.amazonaws.com` and from the storage hosts in the provider settings. The module accepts only HTTPS. For a test adapter on `localhost`, `127.0.0.1` or `host.docker.internal`, set `'allow_local_http' => TRUE` in the same settings array. Do not use it on a live site.
 

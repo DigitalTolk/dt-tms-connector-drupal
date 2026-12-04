@@ -25,6 +25,7 @@ final class PackagePuller {
   private const LAST_POLL = 'tmgmt_digitaltolk.last_poll';
   private const REMOTE_DATA = 'digitaltolk';
   private const LOCK_SECONDS = 300.0;
+  private const FINISHED_DAYS = 30;
   private const FILE_TYPES = ['xlf', 'xliff', 'xml'];
   private const STOPPED = ['cancelled', 'failed'];
   private const DELIVERED = ['ready', 'collected'];
@@ -64,11 +65,14 @@ final class PackagePuller {
     $this->state->set(self::LAST_POLL, $last);
   }
 
-  public function pull(string $reference): void {
+  public function pull(string $reference): bool {
     $jobs = $this->sender->jobsOf($reference);
+    if ($jobs === [] || !$jobs[0]->hasTranslator()) {
+      return TRUE;
+    }
     $lock = 'tmgmt_digitaltolk_pull:' . $reference;
-    if ($jobs === [] || !$jobs[0]->hasTranslator() || !$this->lock->acquire($lock, self::LOCK_SECONDS)) {
-      return;
+    if (!$this->lock->acquire($lock, self::LOCK_SECONDS)) {
+      return FALSE;
     }
     try {
       $client = $this->connection->client($jobs[0]->getTranslator());
@@ -88,16 +92,19 @@ final class PackagePuller {
     finally {
       $this->lock->release($lock);
     }
+    return TRUE;
   }
 
   private function openReferences(string $translator): array {
     $storage = $this->entityTypeManager->getStorage('tmgmt_job');
-    $ids = $storage->getQuery()
-      ->accessCheck(FALSE)
-      ->condition('translator', $translator)
+    $query = $storage->getQuery()->accessCheck(FALSE)->condition('translator', $translator);
+    $finished = $query->andConditionGroup()
+      ->condition('state', JobInterface::STATE_FINISHED)
+      ->condition('changed', $this->time->getCurrentTime() - self::FINISHED_DAYS * 86400, '>=');
+    $open = $query->orConditionGroup()
       ->condition('state', JobInterface::STATE_ACTIVE)
-      ->sort('tjid')
-      ->execute();
+      ->condition($finished);
+    $ids = $query->condition($open)->sort('tjid')->execute();
     $references = [];
     foreach ($storage->loadMultiple($ids) as $job) {
       $reference = $job instanceof JobInterface ? $this->sender->reference($job) : '';
@@ -167,7 +174,7 @@ final class PackagePuller {
       return FALSE;
     }
     $translations = $this->translations($file, $job);
-    if ($translations === []) {
+    if ($translations === [] || array_diff(array_keys($job->getItems()), array_keys($translations)) !== []) {
       $job->addMessage('The translation file from DigitalTolk did not import. The next check tries again.', [], 'error');
       return FALSE;
     }
@@ -233,13 +240,13 @@ final class PackagePuller {
     }
     $xpath = new \DOMXPath($document);
     $xpath->registerNamespace('x', self::XLIFF_NS);
-    $fileElement = $xpath->query('/x:xliff/x:file')?->item(0);
+    $fileElement = self::element($xpath, '/x:xliff/x:file', $document);
     if (!$fileElement instanceof \DOMElement) {
       return '';
     }
-    $phase = $xpath->query("x:header/x:phase-group/x:phase[@phase-name='extraction']", $fileElement)?->item(0);
+    $phase = self::element($xpath, "x:header/x:phase-group/x:phase[@phase-name='extraction']", $fileElement);
     if (!$phase instanceof \DOMElement) {
-      $header = $xpath->query('x:header', $fileElement)?->item(0);
+      $header = self::element($xpath, 'x:header', $fileElement);
       if (!$header instanceof \DOMElement) {
         $header = $document->createElementNS(self::XLIFF_NS, 'header');
         $fileElement->insertBefore($header, $fileElement->firstChild);
@@ -253,6 +260,12 @@ final class PackagePuller {
     }
     $phase->setAttribute('job-id', (string) $jobId);
     return (string) $document->saveXML();
+  }
+
+  private static function element(\DOMXPath $xpath, string $query, \DOMNode $context): ?\DOMElement {
+    $nodes = $xpath->query($query, $context);
+    $node = $nodes === FALSE ? NULL : $nodes->item(0);
+    return $node instanceof \DOMElement ? $node : NULL;
   }
 
   private function firstJob(JobInterface $job): ?JobInterface {

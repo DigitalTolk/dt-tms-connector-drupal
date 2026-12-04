@@ -193,13 +193,17 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
     assert($job instanceof JobInterface);
     $reference = \Drupal::service('tmgmt_digitaltolk.package_sender')->reference($job);
     try {
-      \Drupal::service('tmgmt_digitaltolk.package_puller')->pull($reference);
+      $ran = \Drupal::service('tmgmt_digitaltolk.package_puller')->pull($reference);
     }
     catch (AdapterException $e) {
       \Drupal::messenger()->addError(new TranslatableMarkup('DigitalTolk order @reference was not checked: @error', [
         '@reference' => $reference,
         '@error' => $e->getMessage(),
       ]));
+      return;
+    }
+    if (!$ran) {
+      \Drupal::messenger()->addWarning(new TranslatableMarkup('A check of DigitalTolk order @reference is already running. Try again in a minute.', ['@reference' => $reference]));
       return;
     }
     \Drupal::messenger()->addStatus(new TranslatableMarkup('Checked DigitalTolk order @reference.', ['@reference' => $reference]));

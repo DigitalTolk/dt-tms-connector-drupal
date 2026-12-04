@@ -6,6 +6,7 @@ namespace Drupal\Tests\tmgmt_digitaltolk\Kernel;
 
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Form\FormState;
+use Drupal\Core\Lock\DatabaseLockBackend;
 use Drupal\Tests\tmgmt\Kernel\TMGMTKernelTestBase;
 use Drupal\tmgmt\Entity\Translator;
 use Drupal\tmgmt\JobInterface;
@@ -205,6 +206,24 @@ final class PullTest extends TMGMTKernelTestBase {
     $this->assertCount(2, $this->requestsAfter(4));
   }
 
+  public function testTriesAgainWhenTheFileMissesAnItem(): void {
+    [$german, , $reference, $xliff] = $this->sent(['1', '2']);
+    $items = array_values($this->reload($german)->getItems());
+    $partial = self::withoutItem(self::translated($xliff, 'de', '[de] '), (string) $items[1]->id());
+    $this->responses->append(
+      $this->packageStatus($reference, [self::ready('de', 'd-1', 'de.xlf')]),
+      new Response(200, [], $partial),
+    );
+
+    $this->puller()->pull($reference);
+
+    $this->assertCount(2, $this->requestsAfter(4));
+    $this->assertStringContainsString('did not import', $this->messages($this->reload($german)));
+    foreach ($this->reload($german)->getItems() as $item) {
+      $this->assertTrue($item->isActive());
+    }
+  }
+
   public function testReportsTheImportOnTheNextPullWhenTheReportFailed(): void {
     [$german, , $reference, $xliff] = $this->sent();
     $this->responses->append(
@@ -245,6 +264,23 @@ final class PullTest extends TMGMTKernelTestBase {
     $claimed = $queue->claimItem();
     $this->assertIsObject($claimed);
     $this->assertSame($reference, $claimed->data);
+  }
+
+  public function testCronKeepsCheckingFinishedOrdersForThirtyDays(): void {
+    [$german, $french, $reference] = $this->sent();
+    $german->setState(JobInterface::STATE_FINISHED);
+    $french->setState(JobInterface::STATE_FINISHED);
+    $queue = $this->container->get('queue')->get(PackagePuller::QUEUE);
+
+    $this->cron();
+    $claimed = $queue->claimItem();
+    $this->assertIsObject($claimed);
+    $this->assertSame($reference, $claimed->data);
+    $queue->deleteItem($claimed);
+
+    $this->now += 31 * 86400;
+    $this->cron();
+    $this->assertSame(0, $queue->numberOfItems());
   }
 
   public function testCronUsesThePollIntervalOfTheProvider(): void {
@@ -302,6 +338,21 @@ final class PullTest extends TMGMTKernelTestBase {
     $this->assertStringContainsString('wrong key', (string) ($messages['error'][0] ?? ''));
   }
 
+  public function testTheFetchButtonWarnsWhenTheOrderIsBeingChecked(): void {
+    [$german, , $reference] = $this->sent();
+    $this->container->set('lock', new DatabaseLockBackend($this->container->get('database')));
+    $other = new DatabaseLockBackend($this->container->get('database'));
+    $this->assertTrue($other->acquire('tmgmt_digitaltolk_pull:' . $reference));
+
+    $this->pressFetch($german);
+
+    $this->assertCount(0, $this->requestsAfter(4));
+    $messages = $this->container->get('messenger')->all();
+    $this->assertArrayNotHasKey('status', $messages);
+    $this->assertStringContainsString('already running', (string) ($messages['warning'][0] ?? ''));
+    $other->releaseAll();
+  }
+
   public function testOffersTheFetchButtonOnlyForOpenOrFinishedJobs(): void {
     [$german, $french] = $this->sent();
     $french->aborted();
@@ -311,11 +362,13 @@ final class PullTest extends TMGMTKernelTestBase {
     $this->assertSame([], $this->checkoutInfo($this->createJob('en', 'de', 0, ['translator' => 'digitaltolk'])));
   }
 
-  private function sent(): array {
+  private function sent(array $itemIds = ['1']): array {
     $jobs = [];
     foreach (['de', 'fr'] as $language) {
       $job = $this->createJob('en', $language, 0, ['translator' => 'digitaltolk']);
-      $job->addItem('test_source', 'test', '1');
+      foreach ($itemIds as $itemId) {
+        $job->addItem('test_source', 'test', $itemId);
+      }
       $jobs[] = $job;
     }
     if (!$this->pinged) {
@@ -376,6 +429,20 @@ final class PullTest extends TMGMTKernelTestBase {
       }
     }
     return str_replace('PREFIX', $prefix, (string) $document->saveXML());
+  }
+
+  private static function withoutItem(string $xliff, string $itemId): string {
+    $document = new \DOMDocument();
+    $document->loadXML($xliff);
+    $xpath = new \DOMXPath($document);
+    $xpath->registerNamespace('x', self::XLIFF_NS);
+    foreach (iterator_to_array($xpath->query('//x:trans-unit')) as $unit) {
+      assert($unit instanceof \DOMElement);
+      if (str_starts_with($unit->getAttribute('id'), $itemId . '][')) {
+        $unit->parentNode?->removeChild($unit);
+      }
+    }
+    return (string) $document->saveXML();
   }
 
   private static function withoutHeader(string $xliff): string {
