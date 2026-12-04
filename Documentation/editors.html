@@ -95,6 +95,11 @@ figure { margin: 1rem 0 0; }
 figure a { display: block; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
 figure img { display: block; width: 100%; height: auto; }
 figure img.tall { max-height: 36rem; object-fit: cover; object-position: top; }
+pre { background: var(--muted); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; overflow-x: auto; font-size: 0.875rem; line-height: 1.5; margin: 0.5rem 0 1rem; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.875em; }
+section > h3 { margin: 1.75rem 0 0.5rem; }
+ul.needs { margin: 0.25rem 0 1rem; padding-left: 1.25rem; }
+ul.needs li { margin: 0.3rem 0; }
 figcaption { font-size: 0.875rem; color: var(--muted-foreground); margin-top: 0.5rem; }
 details { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1.25rem; margin: 0.6rem 0; background: var(--card); }
 details summary { cursor: pointer; font-weight: 600; }
@@ -125,7 +130,7 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
   </g>
 </svg></span>
 <h1>Translate your website pages with DigitalTolk</h1>
-<p class="lead">This guide shows you how to send pages from your Drupal website to DigitalTolk for translation. It also shows how to follow your order and how to cancel it.</p>
+<p class="lead">This guide shows you how to send pages from your Drupal website to DigitalTolk for translation. It also shows how to set up the connector, how to follow your order and how to cancel it.</p>
 <p>You need an account on the website that can open the <span class="ui">Translation</span> menu. If you do not see this menu, ask your website administrator.</p>
 <div class="callout info" role="note">
 <strong>What you can do today</strong>
@@ -137,12 +142,12 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <span class="label">In this guide</span>
 <ol>
 <li><a href="#how">How it works</a></li>
+<li><a href="#setup">Set up the connector</a></li>
 <li><a href="#send">Send pages for translation</a></li>
 <li><a href="#follow">Follow your order</a></li>
 <li><a href="#digitaltolk">What happens at DigitalTolk</a></li>
 <li><a href="#cancel">Cancel an order</a></li>
 <li><a href="#questions">Questions</a></li>
-<li><a href="#developer">For your website developer</a></li>
 </ol>
 </nav>
 
@@ -169,6 +174,93 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <dt>Abort</dt><dd>Drupal's word for cancel.</dd>
 </dl>
 </div>
+</section>
+
+<section id="setup" aria-labelledby="setup-h">
+<h2 id="setup-h">Set up the connector</h2>
+<p>Before anyone can send pages, the website must be connected to DigitalTolk. Your website developer or administrator does this one time.</p>
+<div class="callout plain">
+<strong>Are you an editor?</strong>
+<p>If <span class="ui">DigitalTolk</span> already shows under <span class="path">Translation › Providers</span>, the setup is done. Go to <a href="#send">Send pages for translation</a>.</p>
+</div>
+
+<h3>What you need</h3>
+<p>From DigitalTolk:</p>
+<ul class="needs">
+<li>The <span class="ui">address</span> of the DigitalTolk connection (Drupal calls it the "Adapter URL").</li>
+<li>Two secret values: an <span class="ui">API token</span> and a <span class="ui">connection key</span>.</li>
+<li>A <span class="ui">tenant ID</span>, if DigitalTolk gives you one.</li>
+</ul>
+<p>On the website:</p>
+<ul class="needs">
+<li>Drupal 10.3 or later, or Drupal 11, with PHP 8.3 or later.</li>
+<li>The Translation Management Tool module (TMGMT), version 1.20 or later.</li>
+<li>Content translation turned on, with all the languages that you need.</li>
+</ul>
+
+<article class="step" aria-labelledby="c1">
+<div class="step-head"><span class="step-no">Setup 1 of 5</span><h3 id="c1">Add the module to the website</h3></div>
+<p>The developer adds the module with Composer:</p>
+<pre><code>composer require digitaltolk/tmgmt_digitaltolk</code></pre>
+<p class="tip">The module is not on drupal.org yet. Until then, DigitalTolk tells you where to get it.</p>
+</article>
+
+<article class="step" aria-labelledby="c2">
+<div class="step-head"><span class="step-no">Setup 2 of 5</span><h3 id="c2">Turn on the module</h3></div>
+<p>Go to <span class="path">Extend</span></p>
+<ol class="marks">
+<li>Type <span class="ui">DigitalTolk</span> in the filter.</li>
+<li>Tick <span class="ui">DigitalTolk translator</span>.</li>
+<li>Click <span class="ui">Install</span>. If Drupal asks to turn on more modules, click <span class="ui">Continue</span>.</li>
+</ol>
+<p class="tip">With Drush, the developer can run <code>drush pm:install tmgmt_digitaltolk</code> instead.</p>
+<figure><a href="images/editors/s1-modules.png" target="_blank" rel="noopener"><img src="images/editors/s1-modules.png" alt="The Extend page with the DigitalTolk translator module" loading="lazy"></a><figcaption>The Extend page with the DigitalTolk translator module. Click the picture to see it in full size.</figcaption></figure>
+</article>
+
+<article class="step" aria-labelledby="c3">
+<div class="step-head"><span class="step-no">Setup 3 of 5</span><h3 id="c3">Store the secret values</h3></div>
+<p>The developer puts the API token and the connection key in the website's <code>settings.php</code> file:</p>
+<pre><code>$settings['tmgmt_digitaltolk'] = [
+  'token' =&gt; 'the API token from DigitalTolk',
+  'connection_key' =&gt; 'the connection key from DigitalTolk',
+];</code></pre>
+<p>Instead of the file, the server can also set the environment variables <code>TMGMT_DIGITALTOLK_TOKEN</code> and <code>TMGMT_DIGITALTOLK_CONNECTION_KEY</code>.</p>
+<div class="callout warning" role="note">
+<strong>Keep the secret values secret</strong>
+<p>Do not type them into a form on the website, and do not send them by email or chat. Anyone with these values can send orders to DigitalTolk in your name.</p>
+</div>
+</article>
+
+<article class="step" aria-labelledby="c4">
+<div class="step-head"><span class="step-no">Setup 4 of 5</span><h3 id="c4">Add DigitalTolk as a provider</h3></div>
+<p>Go to <span class="path">Translation › Providers</span></p>
+<ol class="marks">
+<li>Click <span class="ui">Add provider</span>.</li>
+</ol>
+<figure><a href="images/editors/s2-providers.png" target="_blank" rel="noopener"><img src="images/editors/s2-providers.png" alt="The Providers page with the Add provider button" loading="lazy"></a><figcaption>The Providers page with the Add provider button. Click the picture to see it in full size.</figcaption></figure>
+<p style="margin-top:1.5rem">Fill in the form:</p>
+<ol class="marks">
+<li><span class="ui">Label</span>: type <span class="ui">DigitalTolk</span>. Editors see this name when they send pages.</li>
+<li><span class="ui">Provider plugin</span>: select <span class="ui">DigitalTolk</span>. The DigitalTolk settings then open below.</li>
+<li><span class="ui">Adapter URL</span>: paste the address from DigitalTolk.</li>
+<li><span class="ui">Tenant</span>: paste the tenant ID, if DigitalTolk gave you one. Otherwise, leave it empty.</li>
+<li>Click <span class="ui">Save</span>.</li>
+</ol>
+<p class="tip">You can leave the other fields as they are.</p>
+<figure><a href="images/editors/s3-add-provider.png" target="_blank" rel="noopener"><img src="images/editors/s3-add-provider.png" alt="The Add Provider form with the DigitalTolk settings" loading="lazy" class="tall"></a><figcaption>The Add Provider form with the DigitalTolk settings. Click the picture to see it in full size.</figcaption></figure>
+</article>
+
+<article class="step" aria-labelledby="c5">
+<div class="step-head"><span class="step-no">Setup 5 of 5</span><h3 id="c5">Check the connection</h3></div>
+<p>Go to <span class="path">Translation › Providers</span> and click <span class="ui">Edit</span> next to DigitalTolk.</p>
+<ol class="marks">
+<li>The address from DigitalTolk.</li>
+<li>This line must say "Set in settings.php or in the environment". If it says "Missing", go back to setup step 3.</li>
+<li>This line must say "Connected to" and show your languages. If it says "Not connected", check the address and the tenant ID. If it still does not work, contact DigitalTolk.</li>
+</ol>
+<figure><a href="images/editors/01-provider-settings.png" target="_blank" rel="noopener"><img src="images/editors/01-provider-settings.png" alt="The DigitalTolk provider settings with a working connection" loading="lazy" class="tall"></a><figcaption>The DigitalTolk provider settings with a working connection. Click the picture to see it in full size.</figcaption></figure>
+<p>When you see "Connected to", the setup is done. Editors can now send pages.</p>
+</article>
 </section>
 
 <section id="send" aria-labelledby="send-h">
@@ -281,19 +373,9 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <p>This part comes later. This guide will show it when it is ready.</p></details>
 </section>
 
-<section id="developer" aria-labelledby="dev-h">
-<h2 id="dev-h">For your website developer</h2>
-<p>A developer connects the website to DigitalTolk one time. You only need this page if something does not work. It is under <span class="path">Translation › Providers › DigitalTolk</span>.</p>
-<ol class="marks">
-<li>The address that DigitalTolk gives to the developer.</li>
-<li>This line shows that the secret values from DigitalTolk are in place. The developer keeps them in the server settings, so they never show on a screen.</li>
-<li>This line shows the name of the connection and the languages for your website. If it says "Not connected", contact your developer.</li>
-</ol>
-<figure><a href="images/editors/01-provider-settings.png" target="_blank" rel="noopener"><img src="images/editors/01-provider-settings.png" alt="The DigitalTolk provider settings in Drupal" loading="lazy" class="tall"></a><figcaption>The DigitalTolk provider settings in Drupal. Click the picture to see it in full size.</figcaption></figure>
-</section>
 </main>
 
-<footer>DigitalTolk translation module for Drupal. Guide for editors.</footer>
+<footer>DigitalTolk translation module for Drupal. Guide for editors and website administrators.</footer>
 </div>
 </body>
 </html>
