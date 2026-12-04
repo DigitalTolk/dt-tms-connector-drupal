@@ -19,6 +19,9 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response as SiteResponse;
+use Symfony\Component\HttpKernel\TerminableInterface;
 
 #[RunTestsInSeparateProcesses]
 final class PullTest extends TMGMTKernelTestBase {
@@ -360,6 +363,143 @@ final class PullTest extends TMGMTKernelTestBase {
     $this->assertArrayHasKey('fetch', $this->checkoutInfo($german));
     $this->assertArrayNotHasKey('fetch', $this->checkoutInfo($french));
     $this->assertSame([], $this->checkoutInfo($this->createJob('en', 'de', 0, ['translator' => 'digitaltolk'])));
+  }
+
+  public function testTheCallbackPullsTheOrderAfterTheAnswer(): void {
+    [$german, , $reference, $xliff] = $this->sent();
+    $this->queueReady($reference, 'de', 'd-1', self::translated($xliff, 'de', '[de] '));
+    $body = self::event($reference);
+
+    $response = $this->postCallback($body, self::sign($body, $this->now));
+
+    $this->assertSame(202, $response->getStatusCode());
+    $this->assertTrue($this->item($german)->isNeedsReview());
+    $this->assertCount(3, $this->requestsAfter(4));
+  }
+
+  public function testTheCallbackAcceptsAnyOfSeveralSignatures(): void {
+    [$german, , $reference, $xliff] = $this->sent();
+    $this->queueReady($reference, 'de', 'd-1', self::translated($xliff, 'de', '[de] '));
+    $body = self::event($reference);
+    $header = self::sign($body, $this->now, 'old-key') . ',' . explode(',', self::sign($body, $this->now))[1];
+
+    $this->assertSame(202, $this->postCallback($body, $header)->getStatusCode());
+    $this->assertTrue($this->item($german)->isNeedsReview());
+  }
+
+  public function testTheCallbackRefusesWrongSignatures(): void {
+    [$german, , $reference] = $this->sent();
+    $body = self::event($reference);
+
+    $this->assertSame(403, $this->postCallback($body, self::sign($body, $this->now, 'wrong-key'))->getStatusCode());
+    $this->assertSame(403, $this->postCallback($body, '')->getStatusCode());
+    $this->assertSame(403, $this->postCallback($body . ' ', self::sign($body, $this->now))->getStatusCode());
+    $this->assertSame(403, $this->postCallback($body, 't=' . $this->now)->getStatusCode());
+
+    $this->assertCount(0, $this->requestsAfter(4));
+    $this->assertTrue($this->item($german)->isActive());
+  }
+
+  public function testTheCallbackRefusesAnOldOrFutureTimestamp(): void {
+    [, , $reference] = $this->sent();
+    $body = self::event($reference);
+
+    $this->assertSame(403, $this->postCallback($body, self::sign($body, $this->now - 301))->getStatusCode());
+    $this->assertSame(403, $this->postCallback($body, self::sign($body, $this->now + 61))->getStatusCode());
+    $this->assertCount(0, $this->requestsAfter(4));
+  }
+
+  public function testTheCallbackIgnoresRepeatedSignatures(): void {
+    [$german, , $reference, $xliff] = $this->sent();
+    $this->queueReady($reference, 'de', 'd-1', self::translated($xliff, 'de', '[de] '));
+    $body = self::event($reference);
+    $header = self::sign($body, $this->now);
+    $this->postCallback($body, $header);
+
+    $this->assertSame(202, $this->postCallback($body, $header)->getStatusCode());
+    [$timestamp, $signature] = explode(',', $header);
+    $variant = ' ' . $timestamp . ', v1=' . strtoupper(substr($signature, 3)) . ',v1=00,';
+    $this->assertSame(202, $this->postCallback($body, $variant)->getStatusCode());
+    $this->assertCount(3, $this->requestsAfter(4));
+    $this->assertTrue($this->item($german)->isNeedsReview());
+  }
+
+  public function testTheCallbackQueuesTheOrderWhenCronChecksItAtThatMoment(): void {
+    [, , $reference] = $this->sent();
+    $this->container->set('lock', new DatabaseLockBackend($this->container->get('database')));
+    $other = new DatabaseLockBackend($this->container->get('database'));
+    $this->assertTrue($other->acquire('tmgmt_digitaltolk_pull:' . $reference));
+    $body = self::event($reference);
+
+    $this->assertSame(202, $this->postCallback($body, self::sign($body, $this->now))->getStatusCode());
+
+    $this->assertCount(0, $this->requestsAfter(4));
+    $claimed = $this->container->get('queue')->get(PackagePuller::QUEUE)->claimItem();
+    $this->assertIsObject($claimed);
+    $this->assertSame($reference, $claimed->data);
+    $other->releaseAll();
+  }
+
+  public function testTheCallbackAnswersAcceptedForAnUnknownOrder(): void {
+    $this->sent();
+    $body = self::event('drupal-999-1');
+
+    $this->assertSame(202, $this->postCallback($body, self::sign($body, $this->now))->getStatusCode());
+    $this->assertCount(0, $this->requestsAfter(4));
+  }
+
+  public function testTheCallbackOfAnotherProviderDoesNotPullTheOrder(): void {
+    [, , $reference] = $this->sent();
+    Translator::create([
+      'name' => 'digitaltolk_other',
+      'label' => 'DigitalTolk other',
+      'plugin' => 'digitaltolk',
+      'remote_languages_mappings' => [],
+      'settings' => ['adapter_url' => 'https://gw.example/api/', 'connection_key' => 'other-key'],
+    ])->save();
+    $this->setSetting('tmgmt_digitaltolk', ['token' => 'pat-token']);
+    $this->translator->setSetting('connection_key', 'dtk_key');
+    $this->translator->save();
+    $body = self::event($reference);
+
+    $this->assertSame(202, $this->postCallback($body, self::sign($body, $this->now, 'other-key'))->getStatusCode());
+    $this->assertCount(0, $this->requestsAfter(4));
+  }
+
+  public function testTheCallbackIsGoneWhenNoProviderAcceptsIt(): void {
+    [, , $reference] = $this->sent();
+    $this->translator->setSetting('callback', FALSE);
+    $this->translator->save();
+    $body = self::event($reference);
+
+    $this->assertSame(404, $this->postCallback($body, self::sign($body, $this->now))->getStatusCode());
+    $this->assertCount(0, $this->requestsAfter(4));
+  }
+
+  private function postCallback(string $body, string $signature): SiteResponse {
+    $this->container->get('router.builder')->rebuild();
+    $request = Request::create('/tmgmt-digitaltolk/callback', 'POST', [], [], [], [
+      'CONTENT_TYPE' => 'application/json',
+      'HTTP_X_DT_SIGNATURE' => $signature,
+    ], $body);
+    $response = $this->container->get('http_kernel')->handle($request);
+    $kernel = $this->container->get('kernel');
+    assert($kernel instanceof TerminableInterface);
+    $kernel->terminate($request, $response);
+    return $response;
+  }
+
+  private static function event(string $reference): string {
+    return (string) json_encode([
+      'event' => 'translation.ready',
+      'reference' => $reference,
+      'language' => 'de',
+      'sent_at' => '2026-12-04T10:00:00Z',
+    ]);
+  }
+
+  private static function sign(string $body, int $timestamp, string $key = 'dtk_key'): string {
+    return 't=' . $timestamp . ',v1=' . hash_hmac('sha256', $timestamp . '.' . $body, hash('sha256', $key, TRUE));
   }
 
   private function sent(array $itemIds = ['1']): array {

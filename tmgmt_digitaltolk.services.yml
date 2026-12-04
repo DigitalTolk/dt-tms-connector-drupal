@@ -18,3 +18,11 @@ services:
   tmgmt_digitaltolk.package_puller:
     class: Drupal\tmgmt_digitaltolk\PackagePuller
     arguments: ['@tmgmt_digitaltolk.connection', '@tmgmt_digitaltolk.package_sender', '@plugin.manager.tmgmt_file.format', '@entity_type.manager', '@tmgmt.data', '@state', '@queue', '@lock', '@datetime.time']
+  tmgmt_digitaltolk.pull_after_response:
+    class: Drupal\tmgmt_digitaltolk\PullAfterResponse
+    arguments: ['@tmgmt_digitaltolk.package_puller', '@queue', '@logger.channel.tmgmt_digitaltolk']
+    tags:
+      - { name: needs_destruction }
+  logger.channel.tmgmt_digitaltolk:
+    parent: logger.channel_base
+    arguments: ['tmgmt_digitaltolk']

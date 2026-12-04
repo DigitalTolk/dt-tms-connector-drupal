@@ -26,6 +26,9 @@ tmgmt.translator.settings.digitaltolk:
       sequence:
         type: string
         label: 'Host pattern'
+    callback:
+      type: boolean
+      label: 'Accept callbacks from DigitalTolk'
     poll_interval:
       type: integer
       label: 'Minutes between checks for translations'

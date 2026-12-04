@@ -27,6 +27,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
     'tenant' => '',
     'storage_hosts' => [],
     'poll_interval' => 15,
+    'callback' => TRUE,
     'xliff_processing' => TRUE,
     'xliff_cdata' => FALSE,
   ],

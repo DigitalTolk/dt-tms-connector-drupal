@@ -8,6 +8,7 @@ use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
 use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Core\Url;
 use Drupal\tmgmt\JobInterface;
 use Drupal\tmgmt\TranslatorInterface;
 use Drupal\tmgmt\TranslatorPluginUiBase;
@@ -51,6 +52,14 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
       '#min' => 1,
       '#max' => 1440,
       '#required' => TRUE,
+    ];
+    $form['callback'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Accept callbacks from DigitalTolk'),
+      '#description' => $this->t('DigitalTolk calls @url when a translation is ready, and the site checks the order at once. Give this address to DigitalTolk. Without callbacks, only cron checks the orders.', [
+        '@url' => Url::fromRoute('tmgmt_digitaltolk.callback', [], ['absolute' => TRUE])->toString(),
+      ]),
+      '#default_value' => $translator->getSetting('callback') !== FALSE,
     ];
     $effective = $this->effective($translator);
     $form['credentials'] = [
@@ -137,6 +146,9 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
       $form_state->setError($settings['tenant'], $this->t('The tenant must be a UUID, for example 0f8fad5b-d9cb-469f-a165-70867728950e.'));
     }
     $form_state->setValueForElement($settings['tenant'], $tenant);
+    if (isset($settings['callback'])) {
+      $form_state->setValueForElement($settings['callback'], (bool) $form_state->getValue(['settings', 'callback']));
+    }
     if (isset($settings['poll_interval'])) {
       $interval = (int) $form_state->getValue(['settings', 'poll_interval']);
       $form_state->setValueForElement($settings['poll_interval'], $interval);

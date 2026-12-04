@@ -130,6 +130,18 @@ final class CredentialsTest extends TMGMTKernelTestBase {
     $this->assertSame(30, $this->stored()->getSetting('poll_interval'));
   }
 
+  public function testTheFormTurnsTheCallbackOff(): void {
+    $this->translator(['token' => 'old-token', 'connection_key' => 'old-key']);
+    $this->responses->append(self::pingResponse());
+    $this->assertStringContainsString('/tmgmt-digitaltolk/callback', $this->html($this->form($this->stored())));
+
+    $this->submit(['callback' => NULL]);
+
+    $this->assertFalse($this->stored()->getSetting('callback'));
+    $this->submit(['callback' => 1]);
+    $this->assertTrue($this->stored()->getSetting('callback'));
+  }
+
   public function testTheFormRemovesTheStoredSecrets(): void {
     $this->translator(['token' => 'old-token', 'connection_key' => 'old-key']);
 
@@ -138,7 +150,7 @@ final class CredentialsTest extends TMGMTKernelTestBase {
     $this->assertSame('', $this->stored()->getSetting('token'));
     $this->assertSame('', $this->stored()->getSetting('connection_key'));
     $this->assertEqualsCanonicalizing(
-      ['adapter_url', 'tenant', 'storage_hosts', 'poll_interval', 'token', 'connection_key'],
+      ['adapter_url', 'tenant', 'storage_hosts', 'poll_interval', 'callback', 'token', 'connection_key'],
       array_keys($this->stored()->getSettings()),
     );
   }

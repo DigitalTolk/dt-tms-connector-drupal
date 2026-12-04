@@ -49,6 +49,16 @@ For each language of the order:
 
 Editors can also click *Fetch translations now* on the job page. This checks the order at once, unless cron checks it at that moment.
 
+### Callback
+
+DigitalTolk can call the site when a translation is ready or cancelled: `POST /tmgmt-digitaltolk/callback`. Give this address to DigitalTolk. The provider settings show the full address.
+
+- The call carries no translation. It only makes the site check the order through the authenticated API, after the site has answered.
+- The site checks the `X-DT-Signature` header before it reads the body. The header holds a timestamp `t` and one or more `v1` values. Each `v1` is an HMAC-SHA256 of `<t>.<body>`, with the SHA-256 of the connection key as the key. A missing or wrong signature, or a timestamp more than 5 minutes old or 60 seconds ahead, gets `403`.
+- The site ignores a call with the same timestamp and body as a call that it accepted in the last 10 minutes. A provider only checks its own orders. If cron checks the same order at that moment, the order goes into the cron queue.
+- The site answers `202`, also for an unknown order, so DigitalTolk does not send the call again.
+- To turn the callback off, untick *Accept callbacks from DigitalTolk* in the provider settings. When no provider accepts callbacks, the address answers `404`, and cron alone checks the orders. Use this when DigitalTolk cannot reach the site, for example behind a firewall.
+
 The module downloads translations only from the adapter host, from `*.amazonaws.com` and from the storage hosts in the provider settings. The module accepts only HTTPS. For a test adapter on `localhost`, `127.0.0.1` or `host.docker.internal`, set `'allow_local_http' => TRUE` in the same settings array. Do not use it on a live site.
 
 ## Development

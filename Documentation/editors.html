@@ -244,6 +244,8 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <li><span class="ui">Provider plugin</span>: select <span class="ui">DigitalTolk</span>. The DigitalTolk settings then open below.</li>
 <li><span class="ui">Adapter URL</span>: paste the address from DigitalTolk.</li>
 <li><span class="ui">Tenant</span>: paste the tenant ID, if DigitalTolk gave you one. Otherwise, leave it empty.</li>
+<li><span class="ui">Check for translations every</span>: keep 15 minutes, unless DigitalTolk tells you otherwise.</li>
+<li><span class="ui">Accept callbacks from DigitalTolk</span>: keep it ticked. Send the address under the box to DigitalTolk. DigitalTolk then tells your website at once when a translation is ready. If DigitalTolk cannot reach your website, for example behind a firewall, untick it.</li>
 <li>Click <span class="ui">Save</span>.</li>
 </ol>
 <p class="tip">If you used the provider form in setup step 3, type the token and the connection key into their fields before you click Save. The fields stay empty when you open the form again. The values are still saved. To remove them, tick <span class="ui">Remove the token and the connection key saved in this form</span>. If you change the Adapter URL later, type them again. You can leave the other fields as they are.</p>
@@ -257,6 +259,7 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <li>The address from DigitalTolk.</li>
 <li>This list shows where the token and the connection key come from. If a line says "missing", go back to setup step 3.</li>
 <li>This line must say "Connected to" and show your languages. If it says "Not connected", check the address and the tenant ID. If it still does not work, contact DigitalTolk.</li>
+<li>The callback address. DigitalTolk needs it to tell your website when a translation is ready.</li>
 </ol>
 <figure><a href="images/editors/01-provider-settings.png" target="_blank" rel="noopener"><img src="images/editors/01-provider-settings.png" alt="The DigitalTolk provider settings with a working connection" loading="lazy" class="tall"></a><figcaption>The DigitalTolk provider settings with a working connection. Click the picture to see it in full size.</figcaption></figure>
 <p>When you see "Connected to", the setup is done. Editors can now send pages.</p>
@@ -338,7 +341,7 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 
 <section id="review" aria-labelledby="review-h">
 <h2 id="review-h">Review and publish the translation</h2>
-<p>When the translators finish, the translation comes back to Drupal by itself. Drupal checks DigitalTolk every 15 minutes. Your administrator can change this time in the provider settings.</p>
+<p>When the translators finish, the translation comes back to Drupal by itself. DigitalTolk tells your website at once. Drupal also checks DigitalTolk every 15 minutes, in case that message does not arrive. Your administrator can change this time in the provider settings.</p>
 <p>Go to <span class="path">Translation › Jobs</span> and click <span class="ui">Manage</span> on the line of the language.</p>
 <ol class="marks">
 <li>To get the translation at once, click <span class="ui">Fetch translations now</span>. Drupal gets all finished languages of the order.</li>
@@ -397,7 +400,7 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <details><summary>Can the translators see the page on my website?</summary>
 <p>Yes. Each page in the order has a link to your website. If the page is not published yet, the link has a special key. The key only works while the order is open.</p></details>
 <details><summary>When do the translations come back into Drupal?</summary>
-<p>Drupal checks DigitalTolk every 15 minutes, while cron runs on your website. To get a translation at once, click <span class="ui">Fetch translations now</span> on the job. See <a href="#review">Review and publish the translation</a>.</p></details>
+<p>DigitalTolk tells your website at once when a translation is ready. Drupal also checks DigitalTolk every 15 minutes, while cron runs on your website. To get a translation at once, click <span class="ui">Fetch translations now</span> on the job. See <a href="#review">Review and publish the translation</a>.</p></details>
 </section>
 
 </main>
