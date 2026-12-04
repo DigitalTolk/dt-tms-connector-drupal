@@ -61,6 +61,22 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
       ]),
       '#default_value' => $translator->getSetting('callback') !== FALSE,
     ];
+    $form['import_mode'] = [
+      '#type' => 'radios',
+      '#title' => $this->t('Import mode'),
+      '#options' => [
+        ImportState::REVIEW => $this->t('Review: an editor checks and accepts each translation in TMGMT'),
+        ImportState::DRAFT => $this->t('Drafts: translations of content with a workflow are saved at once as drafts'),
+      ],
+      '#description' => $this->t('Draft mode needs a content moderation workflow. Content without a workflow waits for review in both modes.'),
+      '#default_value' => ImportState::draftMode($translator) ? ImportState::DRAFT : ImportState::REVIEW,
+    ];
+    $form['hide_new_translations'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Hide new translations'),
+      '#description' => $this->t('A new translation is saved unpublished, or as a draft when the content has a workflow. An update keeps the state of the translation.'),
+      '#default_value' => $translator->getSetting('hide_new_translations') !== FALSE,
+    ];
     $effective = $this->effective($translator);
     $form['credentials'] = [
       '#type' => 'item',
@@ -148,6 +164,17 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
     $form_state->setValueForElement($settings['tenant'], $tenant);
     if (isset($settings['callback'])) {
       $form_state->setValueForElement($settings['callback'], (bool) $form_state->getValue(['settings', 'callback']));
+    }
+    if (isset($settings['import_mode'])) {
+      $mode = $form_state->getValue(['settings', 'import_mode']) === ImportState::DRAFT ? ImportState::DRAFT : ImportState::REVIEW;
+      if ($mode === ImportState::DRAFT && !$this->importState()->hasWorkflow()) {
+        $form_state->setError($settings['import_mode'], $this->t('Draft mode needs a content moderation workflow. Install Content Moderation and add a workflow to your content types first.'));
+      }
+      $form_state->setValueForElement($settings['import_mode'], $mode);
+    }
+    if (isset($settings['hide_new_translations'])) {
+      $hide = (bool) $form_state->getValue(['settings', 'hide_new_translations']);
+      $form_state->setValueForElement($settings['hide_new_translations'], $hide);
     }
     if (isset($settings['poll_interval'])) {
       $interval = (int) $form_state->getValue(['settings', 'poll_interval']);
@@ -288,6 +315,10 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
 
   private function connection(): Connection {
     return \Drupal::service('tmgmt_digitaltolk.connection');
+  }
+
+  private function importState(): ImportState {
+    return \Drupal::service('tmgmt_digitaltolk.import_state');
   }
 
   private function sender(): PackageSender {

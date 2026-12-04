@@ -28,6 +28,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
     'storage_hosts' => [],
     'poll_interval' => 15,
     'callback' => TRUE,
+    'import_mode' => 'review',
+    'hide_new_translations' => TRUE,
     'xliff_processing' => TRUE,
     'xliff_cdata' => FALSE,
   ],

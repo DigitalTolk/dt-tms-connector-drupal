@@ -41,6 +41,7 @@ final class PackagePuller {
     private readonly QueueFactory $queues,
     private readonly LockBackendInterface $lock,
     private readonly TimeInterface $time,
+    private readonly ImportState $importState,
   ) {
   }
 
@@ -181,9 +182,12 @@ final class PackagePuller {
     if ($again) {
       $this->reopen($job, $translations);
     }
+    $translator = $job->getTranslator();
     foreach ($job->getItems() as $item) {
       if (isset($translations[$item->id()])) {
+        $this->importState->plan($item, $translator);
         $item->addTranslatedData($translations[$item->id()]);
+        $this->importState->acceptDraft($item, $translator);
       }
     }
     $job->addMessage('Imported the translation from DigitalTolk.');

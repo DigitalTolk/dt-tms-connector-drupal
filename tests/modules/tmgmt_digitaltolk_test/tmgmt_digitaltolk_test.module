@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+use Drupal\node\NodeInterface;
+
+function tmgmt_digitaltolk_test_node_presave(NodeInterface $node): void {
+  if (\Drupal::state()->get('tmgmt_digitaltolk_test.refuse_save')) {
+    throw new \RuntimeException('The site refused the save.');
+  }
+}

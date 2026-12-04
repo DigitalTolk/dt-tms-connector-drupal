@@ -49,6 +49,19 @@ For each language of the order:
 
 Editors can also click *Fetch translations now* on the job page. This checks the order at once, unless cron checks it at that moment.
 
+### Drafts
+
+Two provider settings decide the state of an imported translation. They follow the import settings of the DigitalTolk TYPO3 extension.
+
+- *Import mode*:
+  - *Review* (default): each translation waits for review in TMGMT, and an editor accepts it.
+  - *Drafts*: a translation of content with a content moderation workflow is saved at once as a draft revision. The draft state is the first state of the workflow that is not published and does not make a default revision, for example *Draft* in the editorial workflow. The published page does not change until an editor publishes the draft. The module saves the draft as the user who sent the job. Content without a workflow (for example terms, menu links, blocks and configuration) waits for review. The setting needs a content moderation workflow with such a draft state on at least one content type.
+- *Hide new translations* (on by default): a new translation is saved unpublished, or in the draft state when the content has a workflow. If the workflow has no draft state, the module uses its first state that is not published. The module does not hide a translation when the *Published* field is shared by all languages, because that would unpublish the source content too. A translation that an editor deleted counts as new.
+
+An update of an existing translation keeps the state of that translation, unless draft mode makes it a draft. If the TMGMT content settings set a default moderation state for the workflow, an update of moderated content gets that state instead. A published translation therefore stays published when an editor accepts an update in review mode. The review form shows the planned state as *Published* or *Translation state*, and the editor can change it.
+
+If the accept fails in draft mode, for example because the source content has an unpublished draft, a text is too long or the site refuses the save, the job item waits for review and shows the reason.
+
 ### Callback
 
 DigitalTolk can call the site when a translation is ready or cancelled: `POST /tmgmt-digitaltolk/callback`. Give this address to DigitalTolk. The provider settings show the full address.

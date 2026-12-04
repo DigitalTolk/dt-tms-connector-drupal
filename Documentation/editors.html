@@ -246,6 +246,8 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <li><span class="ui">Tenant</span>: paste the tenant ID, if DigitalTolk gave you one. Otherwise, leave it empty.</li>
 <li><span class="ui">Check for translations every</span>: keep 15 minutes, unless DigitalTolk tells you otherwise.</li>
 <li><span class="ui">Accept callbacks from DigitalTolk</span>: keep it ticked. Send the address under the box to DigitalTolk. DigitalTolk then tells your website at once when a translation is ready. If DigitalTolk cannot reach your website, for example behind a firewall, untick it.</li>
+<li><span class="ui">Import mode</span>: keep <span class="ui">Review</span>, so that an editor checks each translation. Select <span class="ui">Drafts</span> only if your pages use a content moderation workflow. Drupal then saves each translation of these pages at once as a draft.</li>
+<li><span class="ui">Hide new translations</span>: keep it ticked. A new translation is then saved unpublished, or as a draft. It does not go live before an editor publishes it.</li>
 <li>Click <span class="ui">Save</span>.</li>
 </ol>
 <p class="tip">If you used the provider form in setup step 3, type the token and the connection key into their fields before you click Save. The fields stay empty when you open the form again. The values are still saved. To remove them, tick <span class="ui">Remove the token and the connection key saved in this form</span>. If you change the Adapter URL later, type them again. You can leave the other fields as they are.</p>
@@ -352,10 +354,14 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <p style="margin-top:1.5rem">Check the translation next to the source text.</p>
 <ol class="marks">
 <li>The translation from DigitalTolk. You can change the text here.</li>
-<li>If your website uses drafts, select <span class="ui">Draft</span> or <span class="ui">Published</span> for the translated page.</li>
+<li>The state that the translated page gets. A new translation is a draft or unpublished. An update keeps the state of the translation. Change it here if you want another state.</li>
 <li>Click <span class="ui">Save as completed</span>. Drupal saves the translation on the page.</li>
 </ol>
 <figure><a href="images/editors/12-review.png" target="_blank" rel="noopener"><img src="images/editors/12-review.png" alt="The review of one page, with the translation, the state and the Save as completed button" loading="lazy"></a><figcaption>The review of one page, with the translation, the state and the Save as completed button. Click the picture to see it in full size.</figcaption></figure>
+<div class="callout plain">
+<strong>Drafts without review</strong>
+<p>If your administrator selected <span class="ui">Drafts</span> in the provider settings, translations of pages with a workflow do not wait for review. Drupal saves them at once as drafts. Go to <span class="path">Content › Moderated content</span>, check each draft and publish it. Other content, for example menu links and taxonomy terms, still waits for review in the job.</p>
+</div>
 <div class="callout plain">
 <strong>A corrected translation</strong>
 <p>If DigitalTolk sends a corrected translation later, the job opens again. The translation waits for your review again. Review it and click <span class="ui">Save as completed</span>.</p>

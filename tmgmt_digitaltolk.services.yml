@@ -17,7 +17,10 @@ services:
     arguments: ['@tmgmt_digitaltolk.connection', '@plugin.manager.tmgmt_file.format', '@entity_type.manager', '@datetime.time']
   tmgmt_digitaltolk.package_puller:
     class: Drupal\tmgmt_digitaltolk\PackagePuller
-    arguments: ['@tmgmt_digitaltolk.connection', '@tmgmt_digitaltolk.package_sender', '@plugin.manager.tmgmt_file.format', '@entity_type.manager', '@tmgmt.data', '@state', '@queue', '@lock', '@datetime.time']
+    arguments: ['@tmgmt_digitaltolk.connection', '@tmgmt_digitaltolk.package_sender', '@plugin.manager.tmgmt_file.format', '@entity_type.manager', '@tmgmt.data', '@state', '@queue', '@lock', '@datetime.time', '@tmgmt_digitaltolk.import_state']
+  tmgmt_digitaltolk.import_state:
+    class: Drupal\tmgmt_digitaltolk\ImportState
+    arguments: ['@entity_type.manager', '@account_switcher', '@config.factory', '@?content_moderation.moderation_information']
   tmgmt_digitaltolk.pull_after_response:
     class: Drupal\tmgmt_digitaltolk\PullAfterResponse
     arguments: ['@tmgmt_digitaltolk.package_puller', '@queue', '@logger.channel.tmgmt_digitaltolk']

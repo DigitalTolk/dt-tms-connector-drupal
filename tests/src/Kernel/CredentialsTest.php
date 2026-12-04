@@ -142,6 +142,25 @@ final class CredentialsTest extends TMGMTKernelTestBase {
     $this->assertTrue($this->stored()->getSetting('callback'));
   }
 
+  public function testTheFormTurnsHidingNewTranslationsOff(): void {
+    $this->translator(['token' => 'old-token', 'connection_key' => 'old-key']);
+    $this->assertTrue($this->stored()->getSetting('hide_new_translations'));
+
+    $this->submit(['hide_new_translations' => NULL]);
+
+    $this->assertFalse($this->stored()->getSetting('hide_new_translations'));
+    $this->assertSame('review', $this->stored()->getSetting('import_mode'));
+  }
+
+  public function testTheFormRefusesDraftModeWithoutContentModeration(): void {
+    $this->translator(['token' => 'old-token', 'connection_key' => 'old-key']);
+
+    $state = $this->submit(['import_mode' => 'draft']);
+
+    $this->assertArrayHasKey('settings][import_mode', $state->getErrors());
+    $this->assertSame('review', $this->stored()->getSetting('import_mode'));
+  }
+
   public function testTheFormRemovesTheStoredSecrets(): void {
     $this->translator(['token' => 'old-token', 'connection_key' => 'old-key']);
 
@@ -150,7 +169,17 @@ final class CredentialsTest extends TMGMTKernelTestBase {
     $this->assertSame('', $this->stored()->getSetting('token'));
     $this->assertSame('', $this->stored()->getSetting('connection_key'));
     $this->assertEqualsCanonicalizing(
-      ['adapter_url', 'tenant', 'storage_hosts', 'poll_interval', 'callback', 'token', 'connection_key'],
+      [
+        'adapter_url',
+        'tenant',
+        'storage_hosts',
+        'poll_interval',
+        'callback',
+        'import_mode',
+        'hide_new_translations',
+        'token',
+        'connection_key',
+      ],
       array_keys($this->stored()->getSettings()),
     );
   }

@@ -32,6 +32,12 @@ tmgmt.translator.settings.digitaltolk:
     poll_interval:
       type: integer
       label: 'Minutes between checks for translations'
+    import_mode:
+      type: string
+      label: 'Import mode: review or draft'
+    hide_new_translations:
+      type: boolean
+      label: 'Save new translations unpublished or as drafts'
     xliff_processing:
       type: boolean
       label: 'Convert HTML to XLIFF inline elements'

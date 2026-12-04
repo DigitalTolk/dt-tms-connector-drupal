@@ -1,0 +1,6 @@
+name: 'DigitalTolk translator test'
+type: module
+description: 'Lets kernel tests make a node save fail.'
+package: Testing
+hidden: true
+core_version_requirement: ^10.3 || ^11
