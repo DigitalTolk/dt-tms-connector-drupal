@@ -54,7 +54,7 @@ final class DigitaltolkTranslator extends TranslatorPluginBase implements Contai
 
   public function checkAvailable(TranslatorInterface $translator) {
     if (!$this->connection->hasCredentials($translator)) {
-      return AvailableResult::no($this->t('@translator needs the token and the connection key in settings.php.', ['@translator' => $translator->label()]));
+      return AvailableResult::no($this->t('@translator needs the token and the connection key. Add them in settings.php, in the environment, in a key or in the provider settings.', ['@translator' => $translator->label()]));
     }
     try {
       $this->connection->ping($translator);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\tmgmt_digitaltolk;
 
+use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
 use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\tmgmt\JobInterface;
@@ -40,18 +41,48 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
       '#default_value' => implode("\n", (array) $translator->getSetting('storage_hosts')),
       '#rows' => 2,
     ];
+    $effective = $this->effective($translator);
     $form['credentials'] = [
       '#type' => 'item',
       '#title' => $this->t('Token and connection key'),
-      '#markup' => $this->connection()->hasCredentials($translator)
-        ? $this->t('Set in settings.php or in the environment.')
-        : $this->t('Missing. Add them to settings.php as described in the README.'),
+      '#description' => $this->t('The token and the connection key come from settings.php first, then from the environment, then from a selected key, then from the fields below. Values that you type below are saved in the configuration export.'),
+      'sources' => ['#theme' => 'item_list', '#items' => $this->sources($effective)],
     ];
-    if ($translator->getSetting('adapter_url') && $this->connection()->hasCredentials($translator)) {
+    $keys = \Drupal::moduleHandler()->moduleExists('key');
+    $keyAccess = \Drupal::currentUser()->hasPermission('administer keys');
+    $stored = FALSE;
+    foreach ($this->secretLabels() as $name => $label) {
+      if ($keys) {
+        $form[$name . '_key_id'] = [
+          '#type' => 'key_select',
+          '#title' => $this->t('Key for the @secret', ['@secret' => $label]),
+          '#empty_option' => $this->t('- None -'),
+          '#key_filters' => ['type' => 'authentication'],
+          '#default_value' => (string) $translator->getSetting($name . '_key_id'),
+          '#access' => $keyAccess,
+        ];
+      }
+      $hasValue = !$translator->isNew() && (string) $translator->getSetting($name) !== '';
+      $stored = $stored || $hasValue;
+      $form[$name] = [
+        '#type' => 'password',
+        '#title' => $this->t('@secret', ['@secret' => ucfirst($label)]),
+        '#description' => $hasValue
+          ? $this->t('A value is saved. Leave the field empty to keep it.')
+          : $this->t('Only if settings.php, the environment or a key does not hold it.'),
+        '#attributes' => ['autocomplete' => 'new-password'],
+      ];
+    }
+    $form['clear_secrets'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Remove the token and the connection key saved in this form'),
+      '#access' => $stored,
+    ];
+    if ($effective->getSetting('adapter_url') && $this->connection()->hasCredentials($effective)) {
       $form['status'] = [
         '#type' => 'item',
         '#title' => $this->t('Connection'),
-        '#markup' => $this->status($translator),
+        '#markup' => $this->status($effective),
       ];
     }
     return $form;
@@ -59,8 +90,36 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
 
   public function validateConfigurationForm(array &$form, FormStateInterface $form_state): void {
     $settings = $form['plugin_wrapper']['settings'] ?? [];
-    if (!isset($settings['tenant'], $settings['storage_hosts'])) {
+    if (!isset($settings['tenant'], $settings['storage_hosts'], $settings['token'], $settings['connection_key'])) {
       return;
+    }
+    $stored = $this->stored($form_state);
+    $url = trim((string) $form_state->getValue(['settings', 'adapter_url']));
+    $moved = $stored !== NULL && trim((string) $stored->getSetting('adapter_url')) !== $url;
+    $keyAccess = \Drupal::currentUser()->hasPermission('administer keys');
+    $clear = (bool) $form_state->getValue(['settings', 'clear_secrets']);
+    foreach ($this->secretLabels() as $name => $label) {
+      $value = trim((string) $form_state->getValue(['settings', $name]));
+      if ($clear) {
+        $value = '';
+      }
+      elseif ($value === '' && $stored !== NULL) {
+        $value = (string) $stored->getSetting($name);
+        if ($value !== '' && $moved) {
+          $form_state->setError($settings[$name], $this->t('The adapter URL changed. Type the @secret again.', ['@secret' => $label]));
+        }
+      }
+      $form_state->setValueForElement($settings[$name], $value);
+      $keyId = (string) ($stored?->getSetting($name . '_key_id') ?? '');
+      if (isset($settings[$name . '_key_id']) && !$keyAccess) {
+        $form_state->setValueForElement($settings[$name . '_key_id'], $keyId);
+      }
+      if ($keyId !== '' && $moved && !$keyAccess) {
+        $form_state->setError($settings['adapter_url'], $this->t('A key is selected for the @secret. Only a user who can administer keys can change the adapter URL.', ['@secret' => $label]));
+      }
+    }
+    foreach (['clear_secrets', 'credentials', 'status'] as $display) {
+      $form_state->unsetValue(['settings', $display]);
     }
     $tenant = trim((string) $form_state->getValue(['settings', 'tenant']));
     if ($tenant !== '' && preg_match(self::UUID_PATTERN, $tenant) !== 1) {
@@ -101,6 +160,57 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
         '#markup' => $reference,
       ],
     ];
+  }
+
+  private function secretLabels(): array {
+    return [
+      'token' => (string) $this->t('token'),
+      'connection_key' => (string) $this->t('connection key'),
+    ];
+  }
+
+  private function sources(TranslatorInterface $translator): array {
+    $items = [];
+    foreach ($this->connection()->sources($translator) as $name => $source) {
+      $label = ucfirst($this->secretLabels()[$name]);
+      $items[] = match ($source) {
+        'settings' => $this->t('@secret: from settings.php', ['@secret' => $label]),
+        'environment' => $this->t('@secret: from the environment variable @variable', [
+          '@secret' => $label,
+          '@variable' => Connection::SECRETS[$name],
+        ]),
+        'key' => $this->t('@secret: from the key @key', [
+          '@secret' => $label,
+          '@key' => (string) $translator->getSetting($name . '_key_id'),
+        ]),
+        'form' => $this->t('@secret: saved in this form', ['@secret' => $label]),
+        default => $this->t('@secret: missing', ['@secret' => $label]),
+      };
+    }
+    return $items;
+  }
+
+  private function stored(FormStateInterface $form_state): ?TranslatorInterface {
+    $form_object = $form_state->getFormObject();
+    assert($form_object instanceof EntityFormInterface);
+    $id = $form_object->getEntity()->getOriginalId();
+    if ($id === NULL) {
+      return NULL;
+    }
+    $storage = \Drupal::entityTypeManager()->getStorage('tmgmt_translator');
+    assert($storage instanceof ConfigEntityStorageInterface);
+    $stored = $storage->loadOverrideFree($id);
+    return $stored instanceof TranslatorInterface && $stored->getPluginId() === 'digitaltolk' ? $stored : NULL;
+  }
+
+  private function effective(TranslatorInterface $translator): TranslatorInterface {
+    if ($translator->isNew()) {
+      $copy = clone $translator;
+      $copy->setSettings(array_diff_key($translator->getSettings(), Connection::SECRETS));
+      return $copy;
+    }
+    $loaded = \Drupal::entityTypeManager()->getStorage('tmgmt_translator')->load($translator->id());
+    return $loaded instanceof TranslatorInterface ? $loaded : $translator;
   }
 
   private function status(TranslatorInterface $translator): string {

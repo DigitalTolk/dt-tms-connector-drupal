@@ -12,16 +12,22 @@ The module is in development. Installation and use are described when the first 
 
 ## Configuration
 
-Keep the credentials out of the configuration export. Put them in `settings.php`:
+The module reads the token and the connection key from the first of these places that holds a value:
 
-```php
-$settings['tmgmt_digitaltolk'] = [
-  'token' => 'the API token from DigitalTolk',
-  'connection_key' => 'the connection key from DigitalTolk',
-];
-```
+1. `settings.php`. This is the recommended place:
 
-If a key is empty, the module reads the environment variables `TMGMT_DIGITALTOLK_TOKEN` and `TMGMT_DIGITALTOLK_CONNECTION_KEY`.
+   ```php
+   $settings['tmgmt_digitaltolk'] = [
+     'token' => 'the API token from DigitalTolk',
+     'connection_key' => 'the connection key from DigitalTolk',
+   ];
+   ```
+
+2. The environment variables `TMGMT_DIGITALTOLK_TOKEN` and `TMGMT_DIGITALTOLK_CONNECTION_KEY`.
+3. A key of the [Key](https://www.drupal.org/project/key) module, selected in the provider settings. The module is optional. The provider settings offer the key fields only when it is installed, and only to users with the permission "Administer keys".
+4. The password fields in the provider settings. Values typed there are saved in the configuration export, so use them only when the other places are not possible. The form never shows a saved value. An empty field keeps it, and a checkbox removes it. If you change the adapter URL, type the values again. A copy of the provider does not take these values.
+
+The provider settings show where each value comes from.
 
 Then add a provider at *Translation > Providers*:
 

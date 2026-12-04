@@ -8,6 +8,18 @@ tmgmt.translator.settings.digitaltolk:
     tenant:
       type: string
       label: 'Tenant UUID'
+    token:
+      type: string
+      label: 'Token saved in the provider form'
+    connection_key:
+      type: string
+      label: 'Connection key saved in the provider form'
+    token_key_id:
+      type: string
+      label: 'Key that holds the token'
+    connection_key_key_id:
+      type: string
+      label: 'Key that holds the connection key'
     storage_hosts:
       type: sequence
       label: 'Extra storage hosts'

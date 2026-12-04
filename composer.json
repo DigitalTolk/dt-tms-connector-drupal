@@ -16,5 +16,11 @@
         "php": "^8.3",
         "drupal/core": "^10.3 || ^11",
         "drupal/tmgmt": "^1.20"
+    },
+    "require-dev": {
+        "drupal/key": "^1.23"
+    },
+    "suggest": {
+        "drupal/key": "Keep the token and the connection key in a key that the provider form can select."
     }
 }

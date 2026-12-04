@@ -7,6 +7,7 @@ namespace Drupal\tmgmt_digitaltolk;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Site\Settings;
+use Drupal\key\KeyRepositoryInterface;
 use Drupal\tmgmt\TranslatorInterface;
 use Drupal\tmgmt_digitaltolk\Api\AdapterClient;
 use Drupal\tmgmt_digitaltolk\Api\AdapterException;
@@ -19,25 +20,37 @@ final class Connection {
   public const PING_SECONDS = 600;
   public const FAILED_PING_SECONDS = 60;
   public const DEFAULT_STORAGE_HOSTS = ['*.amazonaws.com'];
+  public const SECRETS = [
+    'token' => 'TMGMT_DIGITALTOLK_TOKEN',
+    'connection_key' => 'TMGMT_DIGITALTOLK_CONNECTION_KEY',
+  ];
 
   public function __construct(
     private readonly ClientInterface $http,
     private readonly ClientInterface $pingHttp,
     private readonly CacheBackendInterface $cache,
     private readonly TimeInterface $time,
+    private readonly ?KeyRepositoryInterface $keys = NULL,
   ) {
   }
 
   public function settings(TranslatorInterface $translator): ConnectionSettings {
-    $secrets = (array) Settings::get('tmgmt_digitaltolk', []);
     return new ConnectionSettings(
       (string) $translator->getSetting('adapter_url'),
-      self::secret($secrets, 'token', 'TMGMT_DIGITALTOLK_TOKEN'),
-      self::secret($secrets, 'connection_key', 'TMGMT_DIGITALTOLK_CONNECTION_KEY'),
+      $this->secret($translator, 'token')[1],
+      $this->secret($translator, 'connection_key')[1],
       (string) $translator->getSetting('tenant'),
       array_merge(self::DEFAULT_STORAGE_HOSTS, (array) $translator->getSetting('storage_hosts')),
-      (bool) ($secrets['allow_local_http'] ?? FALSE),
+      (bool) (((array) Settings::get('tmgmt_digitaltolk', []))['allow_local_http'] ?? FALSE),
     );
+  }
+
+  public function sources(TranslatorInterface $translator): array {
+    $sources = [];
+    foreach (array_keys(self::SECRETS) as $name) {
+      $sources[$name] = $this->secret($translator, $name)[0];
+    }
+    return $sources;
   }
 
   public function hasCredentials(TranslatorInterface $translator): bool {
@@ -88,9 +101,22 @@ final class Connection {
     return [(string) ($ping['source_language'] ?? ''), $targets];
   }
 
-  private static function secret(array $secrets, string $key, string $environment): string {
-    $value = (string) ($secrets[$key] ?? '');
-    return $value !== '' ? $value : (string) getenv($environment);
+  private function secret(TranslatorInterface $translator, string $name): array {
+    $value = trim((string) (((array) Settings::get('tmgmt_digitaltolk', []))[$name] ?? ''));
+    if ($value !== '') {
+      return ['settings', $value];
+    }
+    $value = trim((string) getenv(self::SECRETS[$name]));
+    if ($value !== '') {
+      return ['environment', $value];
+    }
+    $keyId = (string) $translator->getSetting($name . '_key_id');
+    $value = $keyId !== '' && $this->keys !== NULL ? trim((string) $this->keys->getKey($keyId)?->getKeyValue()) : '';
+    if ($value !== '') {
+      return ['key', $value];
+    }
+    $value = trim((string) $translator->getSetting($name));
+    return $value !== '' ? ['form', $value] : ['', ''];
   }
 
 }

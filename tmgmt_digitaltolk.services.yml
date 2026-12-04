@@ -11,7 +11,7 @@ services:
       - { timeout: 5, connect_timeout: 3, allow_redirects: false, http_errors: false }
   tmgmt_digitaltolk.connection:
     class: Drupal\tmgmt_digitaltolk\Connection
-    arguments: ['@tmgmt_digitaltolk.http_client', '@tmgmt_digitaltolk.ping_http_client', '@cache.default', '@datetime.time']
+    arguments: ['@tmgmt_digitaltolk.http_client', '@tmgmt_digitaltolk.ping_http_client', '@cache.default', '@datetime.time', '@?key.repository']
   tmgmt_digitaltolk.package_sender:
     class: Drupal\tmgmt_digitaltolk\PackageSender
     arguments: ['@tmgmt_digitaltolk.connection', '@plugin.manager.tmgmt_file.format', '@entity_type.manager', '@datetime.time']

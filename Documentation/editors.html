@@ -219,15 +219,20 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 
 <article class="step" aria-labelledby="c3">
 <div class="step-head"><span class="step-no">Setup 3 of 5</span><h3 id="c3">Store the secret values</h3></div>
-<p>The developer puts the API token and the connection key in the website's <code>settings.php</code> file:</p>
+<p>The module looks for the API token and the connection key in four places. It uses the first place that holds a value:</p>
+<ol class="plain-steps">
+<li><strong>The <code>settings.php</code> file of the website.</strong> We recommend this. The developer adds:
 <pre><code>$settings['tmgmt_digitaltolk'] = [
   'token' =&gt; 'the API token from DigitalTolk',
   'connection_key' =&gt; 'the connection key from DigitalTolk',
-];</code></pre>
-<p>Instead of the file, the server can also set the environment variables <code>TMGMT_DIGITALTOLK_TOKEN</code> and <code>TMGMT_DIGITALTOLK_CONNECTION_KEY</code>.</p>
+];</code></pre></li>
+<li><strong>Environment variables on the server:</strong> <code>TMGMT_DIGITALTOLK_TOKEN</code> and <code>TMGMT_DIGITALTOLK_CONNECTION_KEY</code>.</li>
+<li><strong>The Key module</strong>, if the website uses it. Create two keys of the type "Authentication", then select them in the provider form in setup step 4. Only users with the permission "Administer keys" see these fields.</li>
+<li><strong>The provider form</strong> in setup step 4. Type the values into the fields <span class="ui">Token</span> and <span class="ui">Connection key</span>. Use this only if the other three places are not possible.</li>
+</ol>
 <div class="callout warning" role="note">
 <strong>Keep the secret values secret</strong>
-<p>Do not type them into a form on the website, and do not send them by email or chat. Anyone with these values can send orders to DigitalTolk in your name.</p>
+<p>Do not send them by email or chat. Anyone with these values can send orders to DigitalTolk in your name. Values typed into the provider form are saved in the website's configuration export. If your team keeps that export in Git, use one of the first three places instead.</p>
 </div>
 </article>
 
@@ -246,7 +251,7 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <li><span class="ui">Tenant</span>: paste the tenant ID, if DigitalTolk gave you one. Otherwise, leave it empty.</li>
 <li>Click <span class="ui">Save</span>.</li>
 </ol>
-<p class="tip">You can leave the other fields as they are.</p>
+<p class="tip">If you used the provider form in setup step 3, type the token and the connection key into their fields before you click Save. The fields stay empty when you open the form again. The values are still saved. To remove them, tick <span class="ui">Remove the token and the connection key saved in this form</span>. If you change the Adapter URL later, type them again. You can leave the other fields as they are.</p>
 <figure><a href="images/editors/s3-add-provider.png" target="_blank" rel="noopener"><img src="images/editors/s3-add-provider.png" alt="The Add Provider form with the DigitalTolk settings" loading="lazy" class="tall"></a><figcaption>The Add Provider form with the DigitalTolk settings. Click the picture to see it in full size.</figcaption></figure>
 </article>
 
@@ -255,7 +260,7 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <p>Go to <span class="path">Translation › Providers</span> and click <span class="ui">Edit</span> next to DigitalTolk.</p>
 <ol class="marks">
 <li>The address from DigitalTolk.</li>
-<li>This line must say "Set in settings.php or in the environment". If it says "Missing", go back to setup step 3.</li>
+<li>This list shows where the token and the connection key come from. If a line says "missing", go back to setup step 3.</li>
 <li>This line must say "Connected to" and show your languages. If it says "Not connected", check the address and the tenant ID. If it still does not work, contact DigitalTolk.</li>
 </ol>
 <figure><a href="images/editors/01-provider-settings.png" target="_blank" rel="noopener"><img src="images/editors/01-provider-settings.png" alt="The DigitalTolk provider settings with a working connection" loading="lazy" class="tall"></a><figcaption>The DigitalTolk provider settings with a working connection. Click the picture to see it in full size.</figcaption></figure>
