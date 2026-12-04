@@ -6,3 +6,4 @@
 /phpcs.xml.dist export-ignore
 /phpstan.neon.dist export-ignore
 /.github export-ignore
+/simulation export-ignore
