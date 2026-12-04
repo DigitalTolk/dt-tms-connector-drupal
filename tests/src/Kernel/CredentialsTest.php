@@ -120,6 +120,16 @@ final class CredentialsTest extends TMGMTKernelTestBase {
     $this->assertSame('new-key', $this->stored()->getSetting('connection_key'));
   }
 
+  public function testTheFormSavesThePollIntervalAsWholeMinutes(): void {
+    $this->translator(['token' => 'old-token', 'connection_key' => 'old-key']);
+
+    $this->submit(['poll_interval' => '30']);
+
+    $this->assertSame(30, $this->stored()->getSetting('poll_interval'));
+    $this->assertArrayHasKey('settings][poll_interval', $this->submit(['poll_interval' => '0'])->getErrors());
+    $this->assertSame(30, $this->stored()->getSetting('poll_interval'));
+  }
+
   public function testTheFormRemovesTheStoredSecrets(): void {
     $this->translator(['token' => 'old-token', 'connection_key' => 'old-key']);
 
@@ -127,7 +137,10 @@ final class CredentialsTest extends TMGMTKernelTestBase {
 
     $this->assertSame('', $this->stored()->getSetting('token'));
     $this->assertSame('', $this->stored()->getSetting('connection_key'));
-    $this->assertEqualsCanonicalizing(['adapter_url', 'tenant', 'storage_hosts', 'token', 'connection_key'], array_keys($this->stored()->getSettings()));
+    $this->assertEqualsCanonicalizing(
+      ['adapter_url', 'tenant', 'storage_hosts', 'poll_interval', 'token', 'connection_key'],
+      array_keys($this->stored()->getSettings()),
+    );
   }
 
   public function testTheFormNeverShowsTheStoredSecrets(): void {

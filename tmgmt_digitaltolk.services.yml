@@ -15,3 +15,6 @@ services:
   tmgmt_digitaltolk.package_sender:
     class: Drupal\tmgmt_digitaltolk\PackageSender
     arguments: ['@tmgmt_digitaltolk.connection', '@plugin.manager.tmgmt_file.format', '@entity_type.manager', '@datetime.time']
+  tmgmt_digitaltolk.package_puller:
+    class: Drupal\tmgmt_digitaltolk\PackagePuller
+    arguments: ['@tmgmt_digitaltolk.connection', '@tmgmt_digitaltolk.package_sender', '@plugin.manager.tmgmt_file.format', '@entity_type.manager', '@tmgmt.data', '@state', '@queue', '@lock', '@datetime.time']

@@ -1,0 +1,332 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\tmgmt_digitaltolk;
+
+use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Component\Plugin\PluginManagerInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Lock\LockBackendInterface;
+use Drupal\Core\Queue\QueueFactory;
+use Drupal\Core\State\StateInterface;
+use Drupal\tmgmt\Data;
+use Drupal\tmgmt\JobInterface;
+use Drupal\tmgmt\JobItemInterface;
+use Drupal\tmgmt\RemoteMappingInterface;
+use Drupal\tmgmt\TranslatorInterface;
+use Drupal\tmgmt_digitaltolk\Api\AdapterClient;
+use Drupal\tmgmt_digitaltolk\Api\AdapterException;
+
+final class PackagePuller {
+
+  public const QUEUE = 'tmgmt_digitaltolk_pull';
+  public const DEFAULT_INTERVAL = 15;
+  private const LAST_POLL = 'tmgmt_digitaltolk.last_poll';
+  private const REMOTE_DATA = 'digitaltolk';
+  private const LOCK_SECONDS = 300.0;
+  private const FILE_TYPES = ['xlf', 'xliff', 'xml'];
+  private const STOPPED = ['cancelled', 'failed'];
+  private const DELIVERED = ['ready', 'collected'];
+  private const XLIFF_NS = 'urn:oasis:names:tc:xliff:document:1.2';
+
+  public function __construct(
+    private readonly Connection $connection,
+    private readonly PackageSender $sender,
+    private readonly PluginManagerInterface $formats,
+    private readonly EntityTypeManagerInterface $entityTypeManager,
+    private readonly Data $data,
+    private readonly StateInterface $state,
+    private readonly QueueFactory $queues,
+    private readonly LockBackendInterface $lock,
+    private readonly TimeInterface $time,
+  ) {
+  }
+
+  public static function interval(TranslatorInterface $translator): int {
+    return max(1, (int) ($translator->getSetting('poll_interval') ?: self::DEFAULT_INTERVAL));
+  }
+
+  public function queueOpenOrders(): void {
+    $now = $this->time->getCurrentTime();
+    $last = (array) $this->state->get(self::LAST_POLL, []);
+    $queue = $this->queues->get(self::QUEUE);
+    $translators = $this->entityTypeManager->getStorage('tmgmt_translator')->loadByProperties(['plugin' => 'digitaltolk']);
+    foreach ($translators as $id => $translator) {
+      if (!$translator instanceof TranslatorInterface || $now - (int) ($last[$id] ?? 0) < self::interval($translator) * 60) {
+        continue;
+      }
+      foreach ($this->openReferences((string) $id) as $reference) {
+        $queue->createItem($reference);
+      }
+      $last[$id] = $now;
+    }
+    $this->state->set(self::LAST_POLL, $last);
+  }
+
+  public function pull(string $reference): void {
+    $jobs = $this->sender->jobsOf($reference);
+    $lock = 'tmgmt_digitaltolk_pull:' . $reference;
+    if ($jobs === [] || !$jobs[0]->hasTranslator() || !$this->lock->acquire($lock, self::LOCK_SECONDS)) {
+      return;
+    }
+    try {
+      $client = $this->connection->client($jobs[0]->getTranslator());
+      $languages = [];
+      foreach ((array) ($client->status($reference)['languages'] ?? []) as $language) {
+        if (is_array($language)) {
+          $languages[(string) ($language['language'] ?? '')] = $language;
+        }
+      }
+      foreach ($jobs as $job) {
+        $remote = $languages[$this->language($job)] ?? NULL;
+        if ($remote !== NULL) {
+          $this->apply($client, $reference, $job, $remote);
+        }
+      }
+    }
+    finally {
+      $this->lock->release($lock);
+    }
+  }
+
+  private function openReferences(string $translator): array {
+    $storage = $this->entityTypeManager->getStorage('tmgmt_job');
+    $ids = $storage->getQuery()
+      ->accessCheck(FALSE)
+      ->condition('translator', $translator)
+      ->condition('state', JobInterface::STATE_ACTIVE)
+      ->sort('tjid')
+      ->execute();
+    $references = [];
+    foreach ($storage->loadMultiple($ids) as $job) {
+      $reference = $job instanceof JobInterface ? $this->sender->reference($job) : '';
+      if ($reference !== '') {
+        $references[$reference] = $reference;
+      }
+    }
+    return array_values($references);
+  }
+
+  private function apply(AdapterClient $client, string $reference, JobInterface $job, array $remote): void {
+    $state = (string) ($remote['state'] ?? '');
+    if (in_array($state, self::STOPPED, TRUE)) {
+      $this->stop($job, $state, trim((string) ($remote['error'] ?? '')));
+      return;
+    }
+    if (!in_array($state, self::DELIVERED, TRUE)) {
+      return;
+    }
+    $deliveryId = (string) ($remote['delivery_id'] ?? '');
+    [$imported, $reported] = $this->delivery($job);
+    if ($state === 'ready' && self::isNew($imported, $deliveryId)) {
+      if (!$this->import($client, $job, $remote, $imported !== NULL)) {
+        return;
+      }
+      $this->remember($job, $deliveryId, FALSE);
+      [$imported, $reported] = [$deliveryId, FALSE];
+    }
+    if ($imported !== NULL && !$reported) {
+      $this->report($client, $reference, $job, $imported);
+    }
+  }
+
+  private static function isNew(?string $imported, string $deliveryId): bool {
+    return $deliveryId !== '' ? $deliveryId !== $imported : $imported === NULL;
+  }
+
+  private function stop(JobInterface $job, string $state, string $reason): void {
+    if (!$job->isActive()) {
+      return;
+    }
+    $message = $state === 'cancelled'
+      ? 'DigitalTolk cancelled the translation to @language.'
+      : 'DigitalTolk could not finish the translation to @language.';
+    $variables = ['@language' => $job->getTargetLangcode()];
+    if ($reason !== '') {
+      $message .= ' Reason: @reason';
+      $variables['@reason'] = $reason;
+    }
+    $job->aborted($message, $variables, $state === 'cancelled' ? 'warning' : 'error');
+  }
+
+  private function import(AdapterClient $client, JobInterface $job, array $remote, bool $again): bool {
+    if (!$job->isActive() && !$job->isFinished()) {
+      return FALSE;
+    }
+    $url = self::fileUrl($remote);
+    if ($url === '') {
+      $job->addMessage('DigitalTolk marked the translation as ready but sent no XLIFF file.', [], 'error');
+      return FALSE;
+    }
+    try {
+      $file = $client->download($url);
+    }
+    catch (AdapterException $e) {
+      $job->addMessage('The translation file could not be downloaded. The next check tries again. @error', ['@error' => $e->getMessage()], 'warning');
+      return FALSE;
+    }
+    $translations = $this->translations($file, $job);
+    if ($translations === []) {
+      $job->addMessage('The translation file from DigitalTolk did not import. The next check tries again.', [], 'error');
+      return FALSE;
+    }
+    if ($again) {
+      $this->reopen($job, $translations);
+    }
+    foreach ($job->getItems() as $item) {
+      if (isset($translations[$item->id()])) {
+        $item->addTranslatedData($translations[$item->id()]);
+      }
+    }
+    $job->addMessage('Imported the translation from DigitalTolk.');
+    return TRUE;
+  }
+
+  private static function fileUrl(array $remote): string {
+    foreach ((array) ($remote['files'] ?? []) as $file) {
+      $extension = is_array($file) ? strtolower(pathinfo((string) ($file['path'] ?? ''), PATHINFO_EXTENSION)) : '';
+      if (in_array($extension, self::FILE_TYPES, TRUE)) {
+        return (string) ($file['url'] ?? '');
+      }
+    }
+    return '';
+  }
+
+  private function translations(string $file, JobInterface $job): array {
+    $first = $this->firstJob($job);
+    $xliff = self::withJobId($file, (int) $job->id());
+    if ($first === NULL || $xliff === '') {
+      return [];
+    }
+    try {
+      $data = $this->formats->createInstance('xlf')->import($xliff, FALSE);
+    }
+    catch (\Throwable) {
+      return [];
+    }
+    if (!is_array($data)) {
+      return [];
+    }
+    $sources = [];
+    foreach ($first->getItems() as $item) {
+      $sources[PackageSender::itemKey($item)] = $item->id();
+    }
+    $translations = [];
+    foreach ($job->getItems() as $item) {
+      $translation = $data[$sources[PackageSender::itemKey($item)] ?? ''] ?? NULL;
+      if (is_array($translation) && $translation !== []) {
+        $translations[$item->id()] = $translation;
+      }
+    }
+    return $translations;
+  }
+
+  private static function withJobId(string $file, int $jobId): string {
+    $document = new \DOMDocument();
+    $errors = libxml_use_internal_errors(TRUE);
+    $loaded = trim($file) !== '' && $document->loadXML($file, LIBXML_NONET);
+    libxml_clear_errors();
+    libxml_use_internal_errors($errors);
+    if (!$loaded || $document->doctype !== NULL) {
+      return '';
+    }
+    $xpath = new \DOMXPath($document);
+    $xpath->registerNamespace('x', self::XLIFF_NS);
+    $fileElement = $xpath->query('/x:xliff/x:file')?->item(0);
+    if (!$fileElement instanceof \DOMElement) {
+      return '';
+    }
+    $phase = $xpath->query("x:header/x:phase-group/x:phase[@phase-name='extraction']", $fileElement)?->item(0);
+    if (!$phase instanceof \DOMElement) {
+      $header = $xpath->query('x:header', $fileElement)?->item(0);
+      if (!$header instanceof \DOMElement) {
+        $header = $document->createElementNS(self::XLIFF_NS, 'header');
+        $fileElement->insertBefore($header, $fileElement->firstChild);
+      }
+      $group = $header->appendChild($document->createElementNS(self::XLIFF_NS, 'phase-group'));
+      $phase = $group->appendChild($document->createElementNS(self::XLIFF_NS, 'phase'));
+      assert($phase instanceof \DOMElement);
+      $phase->setAttribute('tool-id', 'tmgmt');
+      $phase->setAttribute('phase-name', 'extraction');
+      $phase->setAttribute('process-name', 'extraction');
+    }
+    $phase->setAttribute('job-id', (string) $jobId);
+    return (string) $document->saveXML();
+  }
+
+  private function firstJob(JobInterface $job): ?JobInterface {
+    $id = '';
+    foreach ($job->getRemoteMappings() as $mapping) {
+      $id = (string) $mapping->getRemoteIdentifier3();
+      break;
+    }
+    if ($id === '' || $id === (string) $job->id()) {
+      return $job;
+    }
+    $first = $this->entityTypeManager->getStorage('tmgmt_job')->load($id);
+    return $first instanceof JobInterface ? $first : NULL;
+  }
+
+  private function reopen(JobInterface $job, array $translations): void {
+    if (!$job->isActive()) {
+      $job->setState(JobInterface::STATE_ACTIVE, 'DigitalTolk sent a corrected translation.');
+    }
+    foreach ($job->getItems() as $item) {
+      if (!isset($translations[$item->id()])) {
+        continue;
+      }
+      foreach ($this->data->filterTranslatable($item->getData()) as $key => $value) {
+        if ((int) ($value['#status'] ?? 0) === TMGMT_DATA_ITEM_STATE_REVIEWED) {
+          $item->updateData($key, ['#status' => TMGMT_DATA_ITEM_STATE_TRANSLATED]);
+        }
+      }
+      if ($item->isAccepted() || $item->isNeedsReview()) {
+        $item->active();
+      }
+    }
+  }
+
+  private function report(AdapterClient $client, string $reference, JobInterface $job, string $deliveryId): void {
+    try {
+      $client->imported($reference, $this->language($job), $deliveryId);
+    }
+    catch (AdapterException $e) {
+      $job->addMessage('DigitalTolk does not know yet that the translation was imported. The next check tries again. @error', ['@error' => $e->getMessage()], 'warning');
+      return;
+    }
+    $this->remember($job, $deliveryId, TRUE);
+  }
+
+  private function language(JobInterface $job): string {
+    foreach ($this->mappings($job) as $mapping) {
+      return (string) $mapping->getRemoteIdentifier2();
+    }
+    return '';
+  }
+
+  private function delivery(JobInterface $job): array {
+    foreach ($this->mappings($job) as $mapping) {
+      $data = $mapping->getRemoteData(self::REMOTE_DATA);
+      if (is_array($data) && isset($data['delivery_id'])) {
+        return [(string) $data['delivery_id'], (bool) ($data['reported'] ?? FALSE)];
+      }
+    }
+    return [NULL, FALSE];
+  }
+
+  private function remember(JobInterface $job, string $deliveryId, bool $reported): void {
+    foreach ($this->mappings($job) as $mapping) {
+      $mapping->addRemoteData(self::REMOTE_DATA, ['delivery_id' => $deliveryId, 'reported' => $reported]);
+      $mapping->save();
+    }
+  }
+
+  private function mappings(JobInterface $job): array {
+    return array_values(array_filter(
+      $job->getRemoteMappings(),
+      static fn ($mapping): bool => $mapping instanceof RemoteMappingInterface && $mapping->getJobItem() instanceof JobItemInterface,
+    ));
+  }
+
+}

@@ -7,6 +7,7 @@ namespace Drupal\tmgmt_digitaltolk;
 use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
 use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\tmgmt\JobInterface;
 use Drupal\tmgmt\TranslatorInterface;
 use Drupal\tmgmt\TranslatorPluginUiBase;
@@ -40,6 +41,16 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
       '#description' => $this->t('Other hosts that file links may point to, one per line. A * matches any text. The adapter host and *.amazonaws.com are always allowed.'),
       '#default_value' => implode("\n", (array) $translator->getSetting('storage_hosts')),
       '#rows' => 2,
+    ];
+    $form['poll_interval'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Check for translations every'),
+      '#field_suffix' => $this->t('minutes'),
+      '#description' => $this->t('Cron checks open orders this often. Cron must run at least as often.'),
+      '#default_value' => PackagePuller::interval($translator),
+      '#min' => 1,
+      '#max' => 1440,
+      '#required' => TRUE,
     ];
     $effective = $this->effective($translator);
     $form['credentials'] = [
@@ -126,6 +137,10 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
       $form_state->setError($settings['tenant'], $this->t('The tenant must be a UUID, for example 0f8fad5b-d9cb-469f-a165-70867728950e.'));
     }
     $form_state->setValueForElement($settings['tenant'], $tenant);
+    if (isset($settings['poll_interval'])) {
+      $interval = (int) $form_state->getValue(['settings', 'poll_interval']);
+      $form_state->setValueForElement($settings['poll_interval'], $interval);
+    }
     $hosts = preg_split('/\R/', (string) $form_state->getValue(['settings', 'storage_hosts'])) ?: [];
     $form_state->setValueForElement($settings['storage_hosts'], array_values(array_filter(array_map('trim', $hosts))));
   }
@@ -153,13 +168,41 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
     if ($reference === '') {
       return [];
     }
-    return [
+    $info = [
       'reference' => [
         '#type' => 'item',
         '#title' => $this->t('DigitalTolk order'),
         '#markup' => $reference,
       ],
     ];
+    if ($job->isActive() || $job->isFinished()) {
+      $info['fetch'] = [
+        '#type' => 'submit',
+        '#value' => $this->t('Fetch translations now'),
+        '#submit' => [[self::class, 'fetchNow']],
+        '#limit_validation_errors' => [],
+      ];
+    }
+    return $info;
+  }
+
+  public static function fetchNow(array &$form, FormStateInterface $form_state): void {
+    $form_object = $form_state->getFormObject();
+    assert($form_object instanceof EntityFormInterface);
+    $job = $form_object->getEntity();
+    assert($job instanceof JobInterface);
+    $reference = \Drupal::service('tmgmt_digitaltolk.package_sender')->reference($job);
+    try {
+      \Drupal::service('tmgmt_digitaltolk.package_puller')->pull($reference);
+    }
+    catch (AdapterException $e) {
+      \Drupal::messenger()->addError(new TranslatableMarkup('DigitalTolk order @reference was not checked: @error', [
+        '@reference' => $reference,
+        '@error' => $e->getMessage(),
+      ]));
+      return;
+    }
+    \Drupal::messenger()->addStatus(new TranslatableMarkup('Checked DigitalTolk order @reference.', ['@reference' => $reference]));
   }
 
   private function secretLabels(): array {

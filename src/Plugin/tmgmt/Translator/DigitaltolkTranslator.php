@@ -26,6 +26,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
     'adapter_url' => '',
     'tenant' => '',
     'storage_hosts' => [],
+    'poll_interval' => 15,
     'xliff_processing' => TRUE,
     'xliff_cdata' => FALSE,
   ],

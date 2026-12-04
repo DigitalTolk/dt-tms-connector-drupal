@@ -26,6 +26,9 @@ tmgmt.translator.settings.digitaltolk:
       sequence:
         type: string
         label: 'Host pattern'
+    poll_interval:
+      type: integer
+      label: 'Minutes between checks for translations'
     xliff_processing:
       type: boolean
       label: 'Convert HTML to XLIFF inline elements'

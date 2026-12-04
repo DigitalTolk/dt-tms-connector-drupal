@@ -63,7 +63,6 @@ section { margin: 3rem 0; scroll-margin-top: 1rem; }
 .callout p:last-child { margin-bottom: 0; }
 header.top .callout { margin-bottom: 0; }
 .callout strong { display: block; margin-bottom: 0.25rem; }
-.callout.info { background: var(--info); color: var(--info-foreground); border-color: var(--info-border); }
 .callout.warning { background: var(--warning); color: var(--warning-foreground); border-color: var(--warning-border); }
 .callout.plain { background: var(--muted); border-color: var(--border); }
 nav.toc { border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; }
@@ -73,11 +72,8 @@ nav.toc li { margin: 0.25rem 0; }
 ol.flow { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.75rem; counter-reset: flow; }
 ol.flow li { counter-increment: flow; border: 1px solid var(--border); border-radius: 10px; padding: 1rem; background: var(--card); }
 ol.flow li::before { content: counter(flow); display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-weight: 600; font-size: 0.875rem; margin-bottom: 0.5rem; }
-ol.flow li.later { border-style: dashed; background: transparent; color: var(--muted-foreground); }
-ol.flow li.later::before { background: var(--muted); color: var(--muted-foreground); }
 ol.flow b { display: block; }
 .where { display: inline-block; font-size: 0.875rem; color: var(--muted-foreground); }
-.tag { display: inline-block; border: 1px solid var(--neutral-border); background: var(--neutral); color: var(--neutral-foreground); border-radius: 999px; font-size: 0.8125rem; font-weight: 600; padding: 0 0.6rem; margin-top: 0.4rem; }
 dl.words { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.25rem; margin: 1rem 0 0; }
 dl.words dt { font-weight: 600; }
 dl.words dd { margin: 0; }
@@ -132,10 +128,6 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <h1>Translate your website pages with DigitalTolk</h1>
 <p class="lead">This guide shows you how to send pages from your Drupal website to DigitalTolk for translation. It also shows how to set up the connector, how to follow your order and how to cancel it.</p>
 <p>You need an account on the website that can open the <span class="ui">Translation</span> menu. If you do not see this menu, ask your website administrator.</p>
-<div class="callout info" role="note">
-<strong>What you can do today</strong>
-<p>You can send pages to DigitalTolk and cancel an order. The finished translations do not come back into Drupal yet. That part comes later.</p>
-</div>
 </header>
 
 <nav class="toc" aria-label="Contents">
@@ -146,6 +138,7 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <li><a href="#send">Send pages for translation</a></li>
 <li><a href="#follow">Follow your order</a></li>
 <li><a href="#digitaltolk">What happens at DigitalTolk</a></li>
+<li><a href="#review">Review and publish the translation</a></li>
 <li><a href="#cancel">Cancel an order</a></li>
 <li><a href="#questions">Questions</a></li>
 </ol>
@@ -154,13 +147,14 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <main>
 <section id="how" aria-labelledby="how-h">
 <h2 id="how-h">How it works</h2>
-<p>You do the first two steps in Drupal. DigitalTolk does the rest.</p>
+<p>You pick, send, review and publish in Drupal. DigitalTolk checks and translates.</p>
 <ol class="flow">
 <li><b>You pick the pages</b><span class="where">In Drupal</span></li>
 <li><b>You choose the languages and send</b><span class="where">In Drupal</span></li>
 <li><b>DigitalTolk checks the order</b><span class="where">At DigitalTolk</span></li>
 <li><b>Translators translate</b><span class="where">At DigitalTolk</span></li>
-<li class="later"><b>Translations come back to Drupal</b><span class="tag">Coming later</span></li>
+<li><b>Translations come back to Drupal</b><span class="where">By itself</span></li>
+<li><b>You review and publish</b><span class="where">In Drupal</span></li>
 </ol>
 <p>Drupal sends all your pages and all your languages together, as <strong>one order</strong>.</p>
 
@@ -196,6 +190,7 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <li>Drupal 10.3 or later, or Drupal 11, with PHP 8.3 or later.</li>
 <li>The Translation Management Tool module (TMGMT), version 1.20 or later.</li>
 <li>Content translation turned on, with all the languages that you need.</li>
+<li>Cron, the scheduled tasks of the website, runs at least every 15 minutes. Drupal uses it to get the translations back.</li>
 </ul>
 
 <article class="step" aria-labelledby="c1">
@@ -341,6 +336,33 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <figure><a href="images/editors/10-admin-draft.png" target="_blank" rel="noopener"><img src="images/editors/10-admin-draft.png" alt="The order as DigitalTolk sees it, waiting for a check" loading="lazy"></a><figcaption>The order as DigitalTolk sees it, waiting for a check. Click the picture to see it in full size.</figcaption></figure>
 </section>
 
+<section id="review" aria-labelledby="review-h">
+<h2 id="review-h">Review and publish the translation</h2>
+<p>When the translators finish, the translation comes back to Drupal by itself. Drupal checks DigitalTolk every 15 minutes. Your administrator can change this time in the provider settings.</p>
+<p>Go to <span class="path">Translation › Jobs</span> and click <span class="ui">Manage</span> on the line of the language.</p>
+<ol class="marks">
+<li>To get the translation at once, click <span class="ui">Fetch translations now</span>. Drupal gets all finished languages of the order.</li>
+<li>The yellow triangle means that the translation waits for your review.</li>
+<li>Click <span class="ui">Review</span>.</li>
+</ol>
+<figure><a href="images/editors/11-fetched.png" target="_blank" rel="noopener"><img src="images/editors/11-fetched.png" alt="The job after the fetch, with the translation that waits for review" loading="lazy" class="tall"></a><figcaption>The job after the fetch, with the translation that waits for review. Click the picture to see it in full size.</figcaption></figure>
+<p style="margin-top:1.5rem">Check the translation next to the source text.</p>
+<ol class="marks">
+<li>The translation from DigitalTolk. You can change the text here.</li>
+<li>If your website uses drafts, select <span class="ui">Draft</span> or <span class="ui">Published</span> for the translated page.</li>
+<li>Click <span class="ui">Save as completed</span>. Drupal saves the translation on the page.</li>
+</ol>
+<figure><a href="images/editors/12-review.png" target="_blank" rel="noopener"><img src="images/editors/12-review.png" alt="The review of one page, with the translation, the state and the Save as completed button" loading="lazy"></a><figcaption>The review of one page, with the translation, the state and the Save as completed button. Click the picture to see it in full size.</figcaption></figure>
+<div class="callout plain">
+<strong>A corrected translation</strong>
+<p>If DigitalTolk sends a corrected translation later, the job opens again. The translation waits for your review again. Review it and click <span class="ui">Save as completed</span>.</p>
+</div>
+<div class="callout plain">
+<strong>DigitalTolk stopped the translation</strong>
+<p>If DigitalTolk cancels a language or cannot finish it, Drupal aborts that job. The job messages show the reason from DigitalTolk.</p>
+</div>
+</section>
+
 <section id="cancel" aria-labelledby="cancel-h">
 <h2 id="cancel-h">Cancel an order</h2>
 <p>You can cancel an order while it waits for the check at DigitalTolk.</p>
@@ -375,7 +397,7 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <details><summary>Can the translators see the page on my website?</summary>
 <p>Yes. Each page in the order has a link to your website. If the page is not published yet, the link has a special key. The key only works while the order is open.</p></details>
 <details><summary>When do the translations come back into Drupal?</summary>
-<p>This part comes later. This guide will show it when it is ready.</p></details>
+<p>Drupal checks DigitalTolk every 15 minutes, while cron runs on your website. To get a translation at once, click <span class="ui">Fetch translations now</span> on the job. See <a href="#review">Review and publish the translation</a>.</p></details>
 </section>
 
 </main>

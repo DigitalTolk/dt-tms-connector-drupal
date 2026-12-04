@@ -1,0 +1,7 @@
+<?php
+
+declare(strict_types=1);
+
+function tmgmt_digitaltolk_cron(): void {
+  \Drupal::service('tmgmt_digitaltolk.package_puller')->queueOpenOrders();
+}
