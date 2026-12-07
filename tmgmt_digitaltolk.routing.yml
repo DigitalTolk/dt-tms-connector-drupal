@@ -1,0 +1,9 @@
+tmgmt_digitaltolk.callback:
+  path: '/tmgmt-digitaltolk/callback'
+  defaults:
+    _controller: '\Drupal\tmgmt_digitaltolk\Controller\CallbackController::receive'
+  methods: [POST]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE

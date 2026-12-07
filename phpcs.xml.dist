@@ -7,4 +7,7 @@
     <exclude name="Drupal.Commenting"/>
   </rule>
   <rule ref="DrupalPractice"/>
+  <rule ref="DrupalPractice.Yaml.RoutingAccess.OpenCallback">
+    <exclude-pattern>*/tmgmt_digitaltolk.routing.yml</exclude-pattern>
+  </rule>
 </ruleset>

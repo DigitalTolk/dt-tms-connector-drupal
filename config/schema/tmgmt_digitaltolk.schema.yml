@@ -8,18 +8,39 @@ tmgmt.translator.settings.digitaltolk:
     tenant:
       type: string
       label: 'Tenant UUID'
+    token:
+      type: string
+      label: 'Token saved in the provider form'
+    connection_key:
+      type: string
+      label: 'Connection key saved in the provider form'
+    token_key_id:
+      type: string
+      label: 'Key that holds the token'
+    connection_key_key_id:
+      type: string
+      label: 'Key that holds the connection key'
     storage_hosts:
       type: sequence
       label: 'Extra storage hosts'
       sequence:
         type: string
         label: 'Host pattern'
+    callback:
+      type: boolean
+      label: 'Accept callbacks from DigitalTolk'
+    poll_interval:
+      type: integer
+      label: 'Minutes between checks for translations'
     import_mode:
       type: string
-      label: 'Import mode'
+      label: 'Import mode: review or draft'
     hide_new_translations:
       type: boolean
-      label: 'Save new translations unpublished'
-    callback_enabled:
+      label: 'Save new translations unpublished or as drafts'
+    xliff_processing:
       type: boolean
-      label: 'Accept callbacks'
+      label: 'Convert HTML to XLIFF inline elements'
+    xliff_cdata:
+      type: boolean
+      label: 'Wrap text in CDATA'

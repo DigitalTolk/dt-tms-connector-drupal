@@ -30,6 +30,7 @@ final class AdapterClient {
     private readonly ConnectionSettings $settings,
     ?\Closure $sleep = NULL,
     private readonly int $maxDownloadBytes = 52428800,
+    private readonly int $attempts = self::ATTEMPTS,
   ) {
     $this->sleep = $sleep ?? static function (int $seconds): void {
       sleep($seconds);
@@ -172,12 +173,12 @@ final class AdapterClient {
     for ($attempt = 1;; $attempt++) {
       try {
         $response = $this->http->sendRequest($request);
-        if (!in_array($response->getStatusCode(), $retryStatuses, TRUE) || $attempt === self::ATTEMPTS) {
+        if (!in_array($response->getStatusCode(), $retryStatuses, TRUE) || $attempt === $this->attempts) {
           return $response;
         }
       }
       catch (ClientExceptionInterface $e) {
-        if ($attempt === self::ATTEMPTS || ($post && !$e instanceof NetworkExceptionInterface)) {
+        if ($attempt === $this->attempts || ($post && !$e instanceof NetworkExceptionInterface)) {
           throw new AdapterException('The adapter cannot be reached: ' . $e->getMessage(), 0, [], $e);
         }
       }

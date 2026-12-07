@@ -18,7 +18,7 @@ composer config --no-plugins allow-plugins.phpstan/extension-installer true
 composer config --no-plugins allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
 composer config --no-plugins allow-plugins.tbachert/spi true
 composer require --no-interaction --no-progress --with-all-dependencies "digitaltolk/tmgmt_digitaltolk:*@dev"
-composer require --dev --no-interaction --no-progress --with-all-dependencies "drupal/core-dev:$DRUPAL_CORE" mglaman/phpstan-drupal phpstan/extension-installer phpstan/phpstan-deprecation-rules drupal/coder
+composer require --dev --no-interaction --no-progress --with-all-dependencies "drupal/core-dev:$DRUPAL_CORE" mglaman/phpstan-drupal phpstan/extension-installer phpstan/phpstan-deprecation-rules drupal/coder "drupal/key:^1.23"
 
 vendor/bin/phpcs --standard="$MODULE_DIR/phpcs.xml.dist" "$MODULE"
 vendor/bin/phpstan analyse --no-progress --memory-limit=1G -c "$MODULE_DIR/phpstan.neon.dist" "$MODULE/src" "$MODULE/tests"
