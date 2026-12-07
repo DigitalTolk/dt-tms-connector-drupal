@@ -2,6 +2,13 @@
 
 All notable changes to this project are listed here. The project uses [semantic versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+
+- The provider that Drupal adds when the module is turned on can get its first adapter URL in the form, also when the token and the connection key come from `settings.php` or the environment. Before, the form refused the URL.
+- The manuals tell you to edit the provider that Drupal adds, instead of adding a new one with the same name.
+
 ## [1.0.0] - 2026-12-07
 
 ### Added

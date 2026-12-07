@@ -34,7 +34,7 @@ drush pm:install tmgmt_digitaltolk
 
 A site without Composer can unpack the release ZIP from [GitHub releases](https://github.com/DigitalTolk/dt-tms-connector-drupal/releases) instead. See [Installation](Documentation/installation.md).
 
-Then store the token and the connection key in `settings.php`, and add the DigitalTolk provider at *Translation > Providers*. See [Configuration](Documentation/configuration.md).
+Then store the token and the connection key in `settings.php`, and fill in the DigitalTolk provider at *Translation > Providers*. See [Configuration](Documentation/configuration.md).
 
 ## Data sent to DigitalTolk
 
