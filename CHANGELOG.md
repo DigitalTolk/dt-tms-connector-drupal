@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. The project uses [semantic versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- The release ZIP holds its version in `composer.json`, so a Composer site can install it from an artifact folder, as with the DigitalTolk TYPO3 extension. The installation manual describes it.
+
 ## [1.0.1] - 2026-12-07
 
 ### Fixed
