@@ -31,7 +31,29 @@ The module is in a public GitHub repository. You need no account or token to ins
 
 To update, run `composer update digitaltolk/tmgmt_digitaltolk`, then `drush updatedb`.
 
-## B. Site without Composer: release ZIP
+## B. Site with Composer: release ZIP in an artifact folder
+
+Use this when the server cannot reach GitHub, or when you want to keep the module file in the project. It works like the artifact folder of the DigitalTolk TYPO3 extension.
+
+1. Download `tmgmt_digitaltolk-<version>.zip` from <https://github.com/DigitalTolk/dt-tms-connector-drupal/releases>.
+2. Put the ZIP into a folder of the project, for example `packages/zip/`. Do not unpack it.
+3. Declare the folder once as a Composer artifact repository:
+
+   ```sh
+   composer config repositories.dt-tms-connector artifact ./packages/zip
+   ```
+
+4. Require the module:
+
+   ```sh
+   composer require digitaltolk/tmgmt_digitaltolk:^1.0
+   ```
+
+5. Turn on the module at *Extend*, or run `drush pm:install tmgmt_digitaltolk`.
+
+To update, put the new ZIP into the same folder, then run `composer update digitaltolk/tmgmt_digitaltolk` and `drush updatedb`. You can delete the old ZIP. Releases before 1.0.2 do not work in an artifact folder.
+
+## C. Site without Composer: release ZIP
 
 Each release has a ZIP file, `tmgmt_digitaltolk-<version>.zip`. The module needs no other PHP libraries, so the ZIP is all that you need.
 
