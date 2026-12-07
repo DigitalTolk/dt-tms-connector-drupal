@@ -196,8 +196,9 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <article class="step" aria-labelledby="c1">
 <div class="step-head"><span class="step-no">Setup 1 of 5</span><h3 id="c1">Add the module to the website</h3></div>
 <p>The developer adds the module with Composer:</p>
-<pre><code>composer require digitaltolk/tmgmt_digitaltolk</code></pre>
-<p class="tip">The module is not on drupal.org yet. Until then, DigitalTolk tells you where to get it.</p>
+<pre><code>composer config repositories.tmgmt_digitaltolk vcs https://github.com/DigitalTolk/dt-tms-connector-drupal
+composer require digitaltolk/tmgmt_digitaltolk:^1.0</code></pre>
+<p class="tip">The module is on GitHub, not on drupal.org. A website without Composer can use the release ZIP instead. The file <code>Documentation/installation.md</code> shows how.</p>
 </article>
 
 <article class="step" aria-labelledby="c2">
