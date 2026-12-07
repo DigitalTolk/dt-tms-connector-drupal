@@ -44,10 +44,11 @@
 * { box-sizing: border-box; }
 html { font-size: 100%; }
 body { margin: 0; background: var(--background); color: var(--foreground); font-family: "Figtree Variable", ui-sans-serif, system-ui, sans-serif; font-size: 1rem; line-height: 1.6; }
-h1, h2, h3 { font-family: "Jost Variable", ui-sans-serif, system-ui, sans-serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; margin: 0; }
+h1, h2, h3, h4 { font-family: "Jost Variable", ui-sans-serif, system-ui, sans-serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; margin: 0; }
 h1 { font-size: 2.25rem; }
 h2 { font-size: 1.75rem; margin-bottom: 0.75rem; }
 h3 { font-size: 1.25rem; }
+h4 { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
 p { margin: 0 0 1rem; }
 a { color: var(--foreground); text-underline-offset: 0.2em; }
 a:focus-visible, summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 8px; }
@@ -199,6 +200,20 @@ footer { border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5
 <pre><code>composer config repositories.tmgmt_digitaltolk vcs https://github.com/DigitalTolk/dt-tms-connector-drupal
 composer require digitaltolk/tmgmt_digitaltolk:^1.0</code></pre>
 <p class="tip">The module is on GitHub, not on drupal.org. The developer can also install the release ZIP, with Composer from an artifact folder or without Composer. The file <code>Documentation/installation.md</code> shows how.</p>
+<h4>On Drupal 10.3: upload the ZIP in the browser</h4>
+<p>Drupal 10.3 has a page to upload a module. The module "Update Manager" must be on. Drupal 10.4 and Drupal 11 do not have this page.</p>
+<p>Download <code>tmgmt_digitaltolk-&lt;version&gt;.zip</code> from the <a href="https://github.com/DigitalTolk/dt-tms-connector-drupal/releases/latest">latest release on GitHub</a>. Then go to <span class="path">Extend › Add new module</span></p>
+<ol class="marks">
+<li>Under <span class="ui">Upload a module or theme archive</span>, click <span class="ui">Choose File</span> and select the ZIP.</li>
+<li>Click <span class="ui">Continue</span>.</li>
+</ol>
+<figure><a href="images/editors/d10-upload-zip.png" target="_blank" rel="noopener"><img src="images/editors/d10-upload-zip.png" alt="The Add new module page with the release ZIP selected" loading="lazy"></a><figcaption>The Add new module page with the release ZIP selected. Click the picture to see it in full size.</figcaption></figure>
+<p>Drupal shows "Files were added successfully".</p>
+<ol class="marks">
+<li>Click <span class="ui">Install newly added modules</span>. This opens the Extend page. Continue with setup step 2.</li>
+</ol>
+<figure><a href="images/editors/d10-uploaded.png" target="_blank" rel="noopener"><img src="images/editors/d10-uploaded.png" alt="The Update manager page after the upload" loading="lazy"></a><figcaption>The Update manager page after the upload. Click the picture to see it in full size.</figcaption></figure>
+<p class="tip">Drupal copies the files itself only when the web server owns the website folder. If not, Drupal asks for FTP or SSH details. Drupal 10.3 no longer gets security updates, so Drupal shows a security warning. The module stays installed after an update to a newer Drupal version.</p>
 </article>
 
 <article class="step" aria-labelledby="c2">
