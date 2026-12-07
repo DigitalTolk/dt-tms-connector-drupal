@@ -6,6 +6,7 @@ namespace Drupal\tmgmt_digitaltolk\Plugin\QueueWorker;
 
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Queue\Attribute\QueueWorker;
+use Drupal\Core\Queue\DelayedRequeueException;
 use Drupal\Core\Queue\QueueWorkerBase;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\tmgmt_digitaltolk\Api\AdapterException;
@@ -19,6 +20,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
   cron: ['time' => 60],
 )]
 final class PullWorker extends QueueWorkerBase implements ContainerFactoryPluginInterface {
+
+  private const RETRY_SECONDS = 60;
 
   protected PackagePuller $puller;
   protected LoggerInterface $logger;
@@ -41,13 +44,17 @@ final class PullWorker extends QueueWorkerBase implements ContainerFactoryPlugin
 
   public function processItem($data): void {
     try {
-      $this->puller->pull((string) $data);
+      $checked = $this->puller->pull((string) $data);
     }
     catch (AdapterException $e) {
       $this->logger->warning('DigitalTolk order @reference was not checked: @error', [
         '@reference' => (string) $data,
         '@error' => $e->getMessage(),
       ]);
+      return;
+    }
+    if (!$checked) {
+      throw new DelayedRequeueException(self::RETRY_SECONDS);
     }
   }
 

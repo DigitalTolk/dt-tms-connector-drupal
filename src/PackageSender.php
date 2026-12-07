@@ -18,6 +18,7 @@ use Drupal\tmgmt_digitaltolk\Api\AdapterException;
 final class PackageSender {
 
   public const FILE = 'export.xlf';
+  public const XLIFF_ITEM = 'tmgmt_digitaltolk_xliff_item';
   private const MAX_TEXT = 500;
   private const DUE_TIME = '17:00';
 
@@ -59,12 +60,16 @@ final class PackageSender {
       }
       return;
     }
+    $xliffItems = [];
+    foreach ($first->getItems() as $item) {
+      $xliffItems[self::itemKey($item)] = (string) $item->id();
+    }
     foreach ($jobs as $job) {
       $language = $translator->mapToRemoteLanguage($job->getTargetLangcode());
       foreach ($job->getItems() as $item) {
         $item->addRemoteMapping(NULL, $reference, [
           'remote_identifier_2' => $language,
-          'remote_identifier_3' => (string) $first->id(),
+          'remote_data' => [self::XLIFF_ITEM => $xliffItems[self::itemKey($item)] ?? ''],
         ]);
       }
       $job->submitted('Sent to DigitalTolk as order @reference.', ['@reference' => $reference]);

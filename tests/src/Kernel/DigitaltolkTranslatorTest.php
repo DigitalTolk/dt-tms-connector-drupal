@@ -6,6 +6,7 @@ namespace Drupal\Tests\tmgmt_digitaltolk\Kernel;
 
 use Drupal\Component\Plugin\Exception\PluginNotFoundException;
 use Drupal\Component\Plugin\PluginManagerInterface;
+use Drupal\Core\Form\FormState;
 use Drupal\Tests\tmgmt\Kernel\TMGMTKernelTestBase;
 use Drupal\tmgmt\Entity\Translator;
 use Drupal\tmgmt\JobInterface;
@@ -159,7 +160,7 @@ final class DigitaltolkTranslatorTest extends TMGMTKernelTestBase {
       $mapping = reset($mappings);
       $this->assertSame($started['reference'], $mapping->getRemoteIdentifier1());
       $this->assertSame($language, $mapping->getRemoteIdentifier2());
-      $this->assertSame((string) $german->id(), $mapping->getRemoteIdentifier3());
+      $this->assertSame((string) current($german->getItems())->id(), $mapping->getRemoteData(PackageSender::XLIFF_ITEM));
     }
   }
 
@@ -210,6 +211,20 @@ final class DigitaltolkTranslatorTest extends TMGMTKernelTestBase {
     $this->assertSame('2026-12-20T16:00:00Z', $manifest['due']);
     $this->assertSame('Please keep the product names.', $manifest['note']);
     $this->assertSame(['de'], $manifest['target_languages']);
+  }
+
+  public function testTheCheckoutRefusesPastDueDates(): void {
+    [$german] = $this->checkout();
+    $form = $this->container->get('plugin.manager.tmgmt.translator')->createUIInstance('digitaltolk')->checkoutSettingsForm([], new FormState(), $german);
+    $today = date('Y-m-d', $this->container->get('datetime.time')->getRequestTime());
+    foreach (['2020-01-01' => TRUE, $today => FALSE, '' => FALSE] as $due => $refused) {
+      $state = new FormState();
+      $element = $form['due'] + ['#parents' => ['settings', 'due'], '#value' => (string) $due];
+      foreach ($element['#element_validate'] ?? [] as $callback) {
+        call_user_func_array($callback, [&$element, $state, &$form]);
+      }
+      $this->assertSame($refused, $state->getErrors() !== [], (string) $due);
+    }
   }
 
   public function testRejectsEveryJobWhenTheAdapterRefusesTheOrder(): void {

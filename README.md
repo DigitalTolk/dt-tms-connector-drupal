@@ -27,7 +27,7 @@ The module reads the token and the connection key from the first of these places
 3. A key of the [Key](https://www.drupal.org/project/key) module, selected in the provider settings. The module is optional. The provider settings offer the key fields only when it is installed, and only to users with the permission "Administer keys".
 4. The password fields in the provider settings. Values typed there are saved in the configuration export, so use them only when the other places are not possible. The form never shows a saved value. An empty field keeps it, and a checkbox removes it. If you change the adapter URL, type the values again. A copy of the provider does not take these values.
 
-The provider settings show where each value comes from.
+The provider settings show where each value comes from. If the token or the connection key comes from `settings.php` or the environment, the form does not let you change the adapter URL. Change it together with them on the server.
 
 Then add a provider at *Translation > Providers*:
 
@@ -45,7 +45,7 @@ For each language of the order:
 - When DigitalTolk has a new delivery, the module downloads the XLIFF file, imports it into the job and tells DigitalTolk that it imported this delivery. The job item then waits for review in TMGMT.
 - A delivery is imported once. If DigitalTolk sends a corrected delivery later, the module imports it again, also after an editor accepted the first one. The job and the job item open again and wait for review.
 - When DigitalTolk cancels the language or cannot finish it, the module aborts the job with the reason from DigitalTolk.
-- If the download link expired or the file does not import or misses an item, the job keeps its state and shows a message. The next check tries again. If the report to DigitalTolk fails, the next check sends it again without a new download.
+- If the download link expired or the file does not import or misses an item, the job keeps its state and shows a message once for each delivery. The next check tries again. If the report to DigitalTolk fails, the next check sends it again without a new download.
 
 Editors can also click *Fetch translations now* on the job page. This checks the order at once, unless cron checks it at that moment.
 

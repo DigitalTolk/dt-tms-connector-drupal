@@ -6,6 +6,7 @@ namespace Drupal\Tests\tmgmt_digitaltolk\Kernel;
 
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Lock\DatabaseLockBackend;
+use Drupal\Core\Queue\DelayedRequeueException;
 use Drupal\Tests\tmgmt\Kernel\TMGMTKernelTestBase;
 use Drupal\tmgmt\Entity\Translator;
 use Drupal\tmgmt\JobInterface;
@@ -65,6 +66,48 @@ final class PullTest extends TMGMTKernelTestBase {
       $this->assertSame($prefix . self::SOURCE_TEXT, self::translation($item));
       $this->assertTrue($this->reload($job)->isActive());
     }
+  }
+
+  public function testImportsTheOtherLanguagesAfterTheFirstJobWasDeleted(): void {
+    [$german, $french, $reference, $xliff] = $this->sent();
+    $german->delete();
+    $this->responses->append(
+      $this->packageStatus($reference, [self::ready('fr', 'f-1', 'fr.xlf')]),
+      new Response(200, [], self::translated($xliff, 'fr', '[fr] ')),
+      self::success(200, ['imported' => TRUE]),
+    );
+
+    $this->puller()->pull($reference);
+
+    $item = $this->item($french);
+    $this->assertTrue($item->isNeedsReview());
+    $this->assertSame('[fr] ' . self::SOURCE_TEXT, self::translation($item));
+  }
+
+  public function testImportsWhenTheCheckoutLeftOutAnItemWithNothingToTranslate(): void {
+    $jobs = [];
+    foreach (['de', 'fr'] as $language) {
+      $job = $this->createJob('en', $language, 0, ['translator' => 'digitaltolk']);
+      $job->addItem('test_source', 'test', '1');
+      $done = $job->addItem('test_source', 'test', '2');
+      $done->updateData(['dummy', 'deep_nesting'], ['#status' => TMGMT_DATA_ITEM_STATE_TRANSLATED]);
+      $done->save();
+      $job->setFilterTranslatedItems(TRUE);
+      $jobs[] = $job;
+    }
+    [$reference, $xliff] = $this->sendJobs($jobs);
+    $this->assertStringNotContainsString('id 2.', $xliff);
+    $this->responses->append(
+      $this->packageStatus($reference, [self::ready('de', 'd-1', 'de.xlf')]),
+      new Response(200, [], self::translated($xliff, 'de', '[de] ')),
+      self::success(200, ['imported' => TRUE]),
+    );
+
+    $this->puller()->pull($reference);
+
+    $item = $this->item($jobs[0]);
+    $this->assertTrue($item->isNeedsReview());
+    $this->assertSame('[de] ' . self::SOURCE_TEXT, self::translation($item));
   }
 
   public function testImportsTheSameDeliveryOnce(): void {
@@ -165,6 +208,20 @@ final class PullTest extends TMGMTKernelTestBase {
     $this->puller()->pull($reference);
 
     $this->assertTrue($this->item($german)->isNeedsReview());
+  }
+
+  public function testWritesTheSameProblemOncePerDelivery(): void {
+    [$german, , $reference] = $this->sent();
+    $broken = '<xliff version="1.2"><file><body><trans-unit';
+    foreach (['d-1', 'd-1', 'd-2'] as $delivery) {
+      $this->responses->append(
+        $this->packageStatus($reference, [self::ready('de', $delivery, 'de.xlf')]),
+        new Response(200, [], $broken),
+      );
+      $this->puller()->pull($reference);
+    }
+
+    $this->assertSame(2, substr_count($this->messages($this->reload($german)), 'did not import'));
   }
 
   public function testRefusesFilesWithDocumentTypeDeclarations(): void {
@@ -281,6 +338,25 @@ final class PullTest extends TMGMTKernelTestBase {
     $this->container->get('plugin.manager.queue_worker')->createInstance(PackagePuller::QUEUE)->processItem($reference);
 
     $this->assertTrue($this->item($german)->isNeedsReview());
+  }
+
+  public function testTheQueueWorkerTriesAgainLaterWhenTheOrderIsBeingChecked(): void {
+    [, , $reference] = $this->sent();
+    $this->container->set('lock', new DatabaseLockBackend($this->container->get('database')));
+    $other = new DatabaseLockBackend($this->container->get('database'));
+    $this->assertTrue($other->acquire('tmgmt_digitaltolk_pull:' . $reference));
+
+    try {
+      $this->container->get('plugin.manager.queue_worker')->createInstance(PackagePuller::QUEUE)->processItem($reference);
+      $this->fail('The queue worker dropped the order.');
+    }
+    catch (DelayedRequeueException $e) {
+      $this->assertGreaterThan(0, $e->getDelay());
+    }
+    finally {
+      $other->releaseAll();
+    }
+    $this->assertCount(0, $this->requestsAfter(4));
   }
 
   public function testTheQueueWorkerKeepsGoingWhenTheAdapterFails(): void {

@@ -24,6 +24,7 @@ final class PackagePuller {
   public const DEFAULT_INTERVAL = 15;
   private const LAST_POLL = 'tmgmt_digitaltolk.last_poll';
   private const REMOTE_DATA = 'digitaltolk';
+  private const PROBLEM = 'tmgmt_digitaltolk_problem';
   private const LOCK_SECONDS = 300.0;
   private const FINISHED_DAYS = 30;
   private const FILE_TYPES = ['xlf', 'xliff', 'xml'];
@@ -164,19 +165,20 @@ final class PackagePuller {
     }
     $url = self::fileUrl($remote);
     if ($url === '') {
-      $job->addMessage('DigitalTolk marked the translation as ready but sent no XLIFF file.', [], 'error');
+      $this->problem($job, $remote, 'DigitalTolk marked the translation as ready but sent no XLIFF file.', [], 'error');
       return FALSE;
     }
     try {
       $file = $client->download($url);
     }
     catch (AdapterException $e) {
-      $job->addMessage('The translation file could not be downloaded. The next check tries again. @error', ['@error' => $e->getMessage()], 'warning');
+      $this->problem($job, $remote, 'The translation file could not be downloaded. The next check tries again. @error', ['@error' => $e->getMessage()], 'warning');
       return FALSE;
     }
     $translations = $this->translations($file, $job);
-    if ($translations === [] || array_diff(array_keys($job->getItems()), array_keys($translations)) !== []) {
-      $job->addMessage('The translation file from DigitalTolk did not import. The next check tries again.', [], 'error');
+    $sent = array_filter($job->getItems(), static fn (JobItemInterface $item): bool => self::xliffItem($item) !== '');
+    if ($translations === [] || array_diff(array_keys($sent), array_keys($translations)) !== []) {
+      $this->problem($job, $remote, 'The translation file from DigitalTolk did not import. The next check tries again.', [], 'error');
       return FALSE;
     }
     if ($again) {
@@ -205,9 +207,8 @@ final class PackagePuller {
   }
 
   private function translations(string $file, JobInterface $job): array {
-    $first = $this->firstJob($job);
     $xliff = self::withJobId($file, (int) $job->id());
-    if ($first === NULL || $xliff === '') {
+    if ($xliff === '') {
       return [];
     }
     try {
@@ -219,13 +220,9 @@ final class PackagePuller {
     if (!is_array($data)) {
       return [];
     }
-    $sources = [];
-    foreach ($first->getItems() as $item) {
-      $sources[PackageSender::itemKey($item)] = $item->id();
-    }
     $translations = [];
     foreach ($job->getItems() as $item) {
-      $translation = $data[$sources[PackageSender::itemKey($item)] ?? ''] ?? NULL;
+      $translation = $data[self::xliffItem($item)] ?? NULL;
       if (is_array($translation) && $translation !== []) {
         $translations[$item->id()] = $translation;
       }
@@ -272,17 +269,14 @@ final class PackagePuller {
     return $node instanceof \DOMElement ? $node : NULL;
   }
 
-  private function firstJob(JobInterface $job): ?JobInterface {
-    $id = '';
-    foreach ($job->getRemoteMappings() as $mapping) {
-      $id = (string) $mapping->getRemoteIdentifier3();
-      break;
+  private static function xliffItem(JobItemInterface $item): string {
+    foreach ($item->getRemoteMappings() as $mapping) {
+      $id = $mapping->getRemoteData(PackageSender::XLIFF_ITEM);
+      if (is_scalar($id) && (string) $id !== '') {
+        return (string) $id;
+      }
     }
-    if ($id === '' || $id === (string) $job->id()) {
-      return $job;
-    }
-    $first = $this->entityTypeManager->getStorage('tmgmt_job')->load($id);
-    return $first instanceof JobInterface ? $first : NULL;
+    return '';
   }
 
   private function reopen(JobInterface $job, array $translations): void {
@@ -309,7 +303,7 @@ final class PackagePuller {
       $client->imported($reference, $this->language($job), $deliveryId);
     }
     catch (AdapterException $e) {
-      $job->addMessage('DigitalTolk does not know yet that the translation was imported. The next check tries again. @error', ['@error' => $e->getMessage()], 'warning');
+      $this->problem($job, ['delivery_id' => $deliveryId], 'DigitalTolk does not know yet that the translation was imported. The next check tries again. @error', ['@error' => $e->getMessage()], 'warning');
       return;
     }
     $this->remember($job, $deliveryId, TRUE);
@@ -335,6 +329,21 @@ final class PackagePuller {
   private function remember(JobInterface $job, string $deliveryId, bool $reported): void {
     foreach ($this->mappings($job) as $mapping) {
       $mapping->addRemoteData(self::REMOTE_DATA, ['delivery_id' => $deliveryId, 'reported' => $reported]);
+      $mapping->save();
+    }
+  }
+
+  private function problem(JobInterface $job, array $remote, string $message, array $variables, string $type): void {
+    $problem = (string) ($remote['delivery_id'] ?? '') . "\n" . $message;
+    $mappings = $this->mappings($job);
+    foreach ($mappings as $mapping) {
+      if ($mapping->getRemoteData(self::PROBLEM) === $problem) {
+        return;
+      }
+    }
+    $job->addMessage($message, $variables, $type);
+    foreach ($mappings as $mapping) {
+      $mapping->addRemoteData(self::PROBLEM, $problem);
       $mapping->save();
     }
   }

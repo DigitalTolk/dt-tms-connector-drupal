@@ -129,31 +129,7 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
     if (!isset($settings['tenant'], $settings['storage_hosts'], $settings['token'], $settings['connection_key'])) {
       return;
     }
-    $stored = $this->stored($form_state);
-    $url = trim((string) $form_state->getValue(['settings', 'adapter_url']));
-    $moved = $stored !== NULL && trim((string) $stored->getSetting('adapter_url')) !== $url;
-    $keyAccess = \Drupal::currentUser()->hasPermission('administer keys');
-    $clear = (bool) $form_state->getValue(['settings', 'clear_secrets']);
-    foreach ($this->secretLabels() as $name => $label) {
-      $value = trim((string) $form_state->getValue(['settings', $name]));
-      if ($clear) {
-        $value = '';
-      }
-      elseif ($value === '' && $stored !== NULL) {
-        $value = (string) $stored->getSetting($name);
-        if ($value !== '' && $moved) {
-          $form_state->setError($settings[$name], $this->t('The adapter URL changed. Type the @secret again.', ['@secret' => $label]));
-        }
-      }
-      $form_state->setValueForElement($settings[$name], $value);
-      $keyId = (string) ($stored?->getSetting($name . '_key_id') ?? '');
-      if (isset($settings[$name . '_key_id']) && !$keyAccess) {
-        $form_state->setValueForElement($settings[$name . '_key_id'], $keyId);
-      }
-      if ($keyId !== '' && $moved && !$keyAccess) {
-        $form_state->setError($settings['adapter_url'], $this->t('A key is selected for the @secret. Only a user who can administer keys can change the adapter URL.', ['@secret' => $label]));
-      }
-    }
+    $this->validateSecrets($settings, $form_state);
     foreach (['clear_secrets', 'credentials', 'status'] as $display) {
       $form_state->unsetValue(['settings', $display]);
     }
@@ -184,6 +160,44 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
     $form_state->setValueForElement($settings['storage_hosts'], array_values(array_filter(array_map('trim', $hosts))));
   }
 
+  private function validateSecrets(array $settings, FormStateInterface $form_state): void {
+    $stored = $this->stored($form_state);
+    $url = trim((string) $form_state->getValue(['settings', 'adapter_url']));
+    $moved = $stored !== NULL && trim((string) $stored->getSetting('adapter_url')) !== $url;
+    $keyAccess = \Drupal::currentUser()->hasPermission('administer keys');
+    $clear = (bool) $form_state->getValue(['settings', 'clear_secrets']);
+    foreach ($this->secretLabels() as $name => $label) {
+      $value = trim((string) $form_state->getValue(['settings', $name]));
+      if ($clear) {
+        $value = '';
+      }
+      elseif ($value === '' && $stored !== NULL) {
+        $value = (string) $stored->getSetting($name);
+        if ($value !== '' && $moved) {
+          $form_state->setError($settings[$name], $this->t('The adapter URL changed. Type the @secret again.', ['@secret' => $label]));
+        }
+      }
+      $form_state->setValueForElement($settings[$name], $value);
+      $keyId = (string) ($stored?->getSetting($name . '_key_id') ?? '');
+      if (isset($settings[$name . '_key_id']) && !$keyAccess) {
+        $form_state->setValueForElement($settings[$name . '_key_id'], $keyId);
+      }
+      if ($keyId !== '' && $moved && !$keyAccess) {
+        $form_state->setError($settings['adapter_url'], $this->t('A key is selected for the @secret. Only a user who can administer keys can change the adapter URL.', ['@secret' => $label]));
+      }
+    }
+    if ($moved && $stored !== NULL && array_intersect($this->connection()->sources($stored), ['settings', 'environment']) !== []) {
+      $form_state->setError($settings['adapter_url'], $this->t('The token or the connection key comes from settings.php or the environment, so the adapter URL cannot change here. Ask your developer to change it together with them.'));
+    }
+  }
+
+  public static function validateDue(array &$element, FormStateInterface $form_state): void {
+    $due = (string) ($element['#value'] ?? '');
+    if ($due !== '' && $due < date('Y-m-d', \Drupal::time()->getRequestTime())) {
+      $form_state->setError($element, new TranslatableMarkup('The due date cannot be in the past.'));
+    }
+  }
+
   public function checkoutSettingsForm(array $form, FormStateInterface $form_state, JobInterface $job): array {
     $form['due'] = [
       '#type' => 'date',
@@ -191,6 +205,7 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
       '#description' => $this->t('Optional. DigitalTolk plans the order for this date.'),
       '#default_value' => $job->getSetting('due'),
       '#attributes' => ['min' => date('Y-m-d', \Drupal::time()->getRequestTime())],
+      '#element_validate' => [[static::class, 'validateDue']],
     ];
     $form['note'] = [
       '#type' => 'textarea',
