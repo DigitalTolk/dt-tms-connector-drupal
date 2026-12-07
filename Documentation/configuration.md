@@ -21,11 +21,10 @@ Anyone with both values can send orders to DigitalTolk in your name. Do not send
 
 ## The provider
 
-Go to *Translation > Providers* and click *Add provider*.
+Drupal adds the provider *DigitalTolk* when you turn on the module. Go to *Translation > Providers* and click *Edit* next to *DigitalTolk*.
 
-- **Label**: The name that editors see when they send pages, for example "DigitalTolk".
-- **Provider plugin**: Select *DigitalTolk*. The DigitalTolk settings open below.
-- **Adapter URL**: The address from DigitalTolk. It must use HTTPS. If the token or the connection key comes from `settings.php` or the environment, the form does not let you change the URL. Change it on the server together with them.
+- **Label**: The name that editors see when they send pages. You can keep "DigitalTolk".
+- **Adapter URL**: The address from DigitalTolk. It must use HTTPS. If the token or the connection key comes from `settings.php` or the environment, the form lets you enter the first URL but not change it later. Change it on the server together with them.
 - **Tenant**: The tenant ID from DigitalTolk. It is needed when the token belongs to a technical user. Leave it empty otherwise.
 - **Extra storage hosts**: Other hosts that file links may point to, one per line. A `*` matches any text. The adapter host and `*.amazonaws.com` are always allowed. Leave it empty unless DigitalTolk tells you otherwise.
 - **Check for translations every**: How often cron checks the open orders. The default is 15 minutes. Cron must run at least as often.

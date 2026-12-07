@@ -255,6 +255,27 @@ final class CredentialsTest extends TMGMTKernelTestBase {
     $this->assertSame('https://gw.example/api/', $this->stored()->getSetting('adapter_url'));
   }
 
+  public function testSecretsFromTheEnvironmentAllowTheFirstAdapterUrl(): void {
+    putenv('TMGMT_DIGITALTOLK_TOKEN=env-token');
+    putenv('TMGMT_DIGITALTOLK_CONNECTION_KEY=env-key');
+    $this->translator(['adapter_url' => '']);
+
+    $state = $this->submit(['adapter_url' => 'https://gw.example/api/']);
+
+    $this->assertSame([], $state->getErrors());
+    $this->assertSame('https://gw.example/api/', $this->stored()->getSetting('adapter_url'));
+  }
+
+  public function testSecretsFromSettingsPhpAllowTheFirstAdapterUrl(): void {
+    $this->setSetting('tmgmt_digitaltolk', ['token' => 'php-token', 'connection_key' => 'php-key']);
+    $this->translator(['adapter_url' => '']);
+
+    $state = $this->submit(['adapter_url' => 'https://gw.example/api/']);
+
+    $this->assertSame([], $state->getErrors());
+    $this->assertSame('https://gw.example/api/', $this->stored()->getSetting('adapter_url'));
+  }
+
   public function testOnlyKeyAdministratorsSeeTheKeyFields(): void {
     $this->enableKeys();
     $this->createUser();

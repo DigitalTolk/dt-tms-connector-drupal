@@ -163,7 +163,8 @@ final class DigitaltolkTranslatorUi extends TranslatorPluginUiBase {
   private function validateSecrets(array $settings, FormStateInterface $form_state): void {
     $stored = $this->stored($form_state);
     $url = trim((string) $form_state->getValue(['settings', 'adapter_url']));
-    $moved = $stored !== NULL && trim((string) $stored->getSetting('adapter_url')) !== $url;
+    $storedUrl = trim((string) $stored?->getSetting('adapter_url'));
+    $moved = $storedUrl !== '' && $storedUrl !== $url;
     $keyAccess = \Drupal::currentUser()->hasPermission('administer keys');
     $clear = (bool) $form_state->getValue(['settings', 'clear_secrets']);
     foreach ($this->secretLabels() as $name => $label) {

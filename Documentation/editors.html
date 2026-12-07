@@ -223,8 +223,8 @@ composer require digitaltolk/tmgmt_digitaltolk:^1.0</code></pre>
   'connection_key' =&gt; 'the connection key from DigitalTolk',
 ];</code></pre></li>
 <li><strong>Environment variables on the server:</strong> <code>TMGMT_DIGITALTOLK_TOKEN</code> and <code>TMGMT_DIGITALTOLK_CONNECTION_KEY</code>.</li>
-<li><strong>The Key module</strong>, if the website uses it. Create two keys of the type "Authentication", then select them in the provider form in setup step 4. Only users with the permission "Administer keys" see these fields.</li>
-<li><strong>The provider form</strong> in setup step 4. Type the values into the fields <span class="ui">Token</span> and <span class="ui">Connection key</span>. Use this only if the other three places are not possible.</li>
+<li><strong>The Key module</strong>, if the website uses it. Create two keys of the type "Authentication", then select them in the provider settings in setup step 4. Only users with the permission "Administer keys" see these fields.</li>
+<li><strong>The provider settings</strong> in setup step 4. Type the values into the fields <span class="ui">Token</span> and <span class="ui">Connection key</span>. Use this only if the other three places are not possible.</li>
 </ol>
 <div class="callout warning" role="note">
 <strong>Keep the secret values secret</strong>
@@ -233,16 +233,14 @@ composer require digitaltolk/tmgmt_digitaltolk:^1.0</code></pre>
 </article>
 
 <article class="step" aria-labelledby="c4">
-<div class="step-head"><span class="step-no">Setup 4 of 5</span><h3 id="c4">Add DigitalTolk as a provider</h3></div>
-<p>Go to <span class="path">Translation › Providers</span></p>
+<div class="step-head"><span class="step-no">Setup 4 of 5</span><h3 id="c4">Fill in the DigitalTolk provider</h3></div>
+<p>Drupal adds the provider <span class="ui">DigitalTolk</span> when you turn on the module. Go to <span class="path">Translation › Providers</span></p>
 <ol class="marks">
-<li>Click <span class="ui">Add provider</span>.</li>
+<li>Click <span class="ui">Edit</span> next to DigitalTolk.</li>
 </ol>
-<figure><a href="images/editors/s2-providers.png" target="_blank" rel="noopener"><img src="images/editors/s2-providers.png" alt="The Providers page with the Add provider button" loading="lazy"></a><figcaption>The Providers page with the Add provider button. Click the picture to see it in full size.</figcaption></figure>
+<figure><a href="images/editors/s2-providers.png" target="_blank" rel="noopener"><img src="images/editors/s2-providers.png" alt="The Providers page with the DigitalTolk provider" loading="lazy"></a><figcaption>The Providers page with the DigitalTolk provider. Click the picture to see it in full size.</figcaption></figure>
 <p style="margin-top:1.5rem">Fill in the form:</p>
 <ol class="marks">
-<li><span class="ui">Label</span>: type <span class="ui">DigitalTolk</span>. Editors see this name when they send pages.</li>
-<li><span class="ui">Provider plugin</span>: select <span class="ui">DigitalTolk</span>. The DigitalTolk settings then open below.</li>
 <li><span class="ui">Adapter URL</span>: paste the address from DigitalTolk.</li>
 <li><span class="ui">Tenant</span>: paste the tenant ID, if DigitalTolk gave you one. Otherwise, leave it empty.</li>
 <li><span class="ui">Check for translations every</span>: keep 15 minutes, unless DigitalTolk tells you otherwise.</li>
@@ -251,8 +249,9 @@ composer require digitaltolk/tmgmt_digitaltolk:^1.0</code></pre>
 <li><span class="ui">Hide new translations</span>: keep it ticked. A new translation is then saved unpublished, or as a draft. It does not go live before an editor publishes it.</li>
 <li>Click <span class="ui">Save</span>.</li>
 </ol>
-<p class="tip">If you used the provider form in setup step 3, type the token and the connection key into their fields before you click Save. The fields stay empty when you open the form again. The values are still saved. To remove them, tick <span class="ui">Remove the token and the connection key saved in this form</span>. If you change the Adapter URL later, type them again. You can leave the other fields as they are.</p>
-<figure><a href="images/editors/s3-add-provider.png" target="_blank" rel="noopener"><img src="images/editors/s3-add-provider.png" alt="The Add Provider form with the DigitalTolk settings" loading="lazy" class="tall"></a><figcaption>The Add Provider form with the DigitalTolk settings. Click the picture to see it in full size.</figcaption></figure>
+<p class="tip">Editors see the name in <span class="ui">Label</span> when they send pages. You can keep <span class="ui">DigitalTolk</span>.</p>
+<p class="tip">If you used the provider settings in setup step 3, type the token and the connection key into their fields before you click Save. The fields stay empty when you open the form again. The values are still saved. To remove them, tick <span class="ui">Remove the token and the connection key saved in this form</span>. If you change the Adapter URL later, type them again. You can leave the other fields as they are.</p>
+<figure><a href="images/editors/s3-provider-settings.png" target="_blank" rel="noopener"><img src="images/editors/s3-provider-settings.png" alt="The DigitalTolk provider settings" loading="lazy" class="tall"></a><figcaption>The DigitalTolk provider settings. Click the picture to see it in full size.</figcaption></figure>
 </article>
 
 <article class="step" aria-labelledby="c5">

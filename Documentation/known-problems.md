@@ -9,7 +9,10 @@ Check the adapter URL, the token, the connection key and the tenant. The URL mus
 The token belongs to a technical user, and the tenant is missing. Enter the tenant ID from DigitalTolk. DigitalTolk can remember the refused call for up to 5 minutes, so wait before you check again.
 
 **The adapter URL field cannot change.**
-The token or the connection key comes from `settings.php` or the environment. Change the URL on the server together with them.
+The token or the connection key comes from `settings.php` or the environment, and the provider already has a URL. Change the URL on the server together with them.
+
+**"The machine-readable name is already in use" when you add a provider.**
+Drupal adds the provider *DigitalTolk* when you turn on the module. Edit that provider instead of adding a new one.
 
 **A language is missing in the checkout.**
 The DigitalTolk connection does not accept it, or the Drupal language code differs from the DigitalTolk code. Map the code under *Remote languages mappings*, or ask DigitalTolk to add the language.

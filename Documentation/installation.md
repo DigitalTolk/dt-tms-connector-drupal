@@ -46,6 +46,6 @@ Do not use the ZIP on a site that you manage with Composer. Composer does not kn
 
 ## Next steps
 
-1. Store the token and the connection key, and add the DigitalTolk provider. See [Configuration](configuration.md).
+1. Store the token and the connection key, and fill in the DigitalTolk provider that Drupal added. See [Configuration](configuration.md).
 2. Check that the provider settings say "Connected to" and show your languages.
 3. Give the [editor manual](editors.html) to the people who send pages for translation.
