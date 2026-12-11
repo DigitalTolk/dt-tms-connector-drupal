@@ -251,7 +251,8 @@ final class AdapterClientTest extends TestCase {
     $this->expectException(AdapterException::class);
     try {
       $client->complete('send-17', []);
-    } finally {
+    }
+    finally {
       self::assertCount(1, $this->history);
     }
   }
